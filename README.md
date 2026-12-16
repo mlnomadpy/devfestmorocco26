@@ -1,5 +1,7 @@
 # DevFest Morocco 26 · Zellige benchmark
 
+**[Synthetic localization study](LOCAL.md)** · 0.974 simulated AUROC and 0.882 industrial AUROC. The locked threshold caught only 2 or 3 of 17 industrial cracks per seed. [Raw results](results/local)
+
 **[100-epoch follow-up](FOLLOWUP.md)** · [Per-seed metrics](results/followup.csv) · [JAX training code](longer.py)
 
 At 512 labels, a paired CNN reached 0.760 AUROC on simulated marks but only 0.547 on industrial tiles. It caught 24.5% of simulated marks while flagging 5.8% of sound pieces. We found no evidence that a workshop could safely buy fewer labels.

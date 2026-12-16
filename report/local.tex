@@ -1,0 +1,34 @@
+\clearpage
+\heading{What if we keep the location of the mark?}
+We know where the simulator drew each line. We used that information to train a local detector from scratch. Each training pair provides a target mask at no additional manual annotation cost. The same 512 images now convey more information than 512 binary labels.
+
+\sub{From a pair to a target}
+For each $4\times4$ cell $c$, let $y_c$ be the fraction of pixels that differ between the marked image and its clean twin. Clean images have zero targets everywhere. Given a predicted probability $p_c$, the loss per cell is
+\[
+-8y_c\log p_c-(1-y_c)\log(1-p_c).
+\]
+A residual CNN predicts a $24\times24$ grid. At inspection we score a single image by averaging its 16 highest probabilities. Training ran for 100 epochs on a T4. We selected checkpoints by validation AUROC and fixed a threshold allowing at most 5\% false alarms on synthetic validation pairs.
+
+\begin{center}
+\small
+\begin{tabular}{rrrrrrr}
+\toprule
+ &\multicolumn{3}{c}{Simulated marks}&\multicolumn{3}{c}{Industrial tiles}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Images & AUROC & Recall & FPR & AUROC & Recall & FPR\\
+\midrule
+32 & 0.684 & 11.5\% & 7.3\% & 0.521 & 11.8\% & 6.1\%\\
+128 & 0.862 & 38.6\% & 5.7\% & 0.699 & 19.6\% & 12.1\%\\
+512 & 0.974 & 86.8\% & 5.1\% & 0.882 & 13.7\% & 0.0\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Means across three seeds. FPR is the fraction of sound pieces flagged. All thresholds were applied unchanged to both test sets.}
+
+\sub{A good ranking can still miss most cracks}
+At 512 images the three runs caught 2, 3 and 2 of the same 17 industrial cracks. All 33 sound tiles passed in each run. This small reused sample cannot establish safety. We need independent real examples to set a threshold and a separate blind batch to evaluate it.
+
+\sub{What the comparison costs}
+At 512 images the local detector used the same 256 training backgrounds as the paired CNN. The architecture, augmentation, objective and pooling also changed. This experiment shows what synthetic location supervision can do. It cannot establish savings from self-supervised pretraining. Count generator development, expert review and real calibration data in any cost comparison.
+
+\href{https://github.com/mlnomadpy/devfestmorocco26/blob/master/LOCAL.md}{Implementation details, timing protocol and reproducibility}

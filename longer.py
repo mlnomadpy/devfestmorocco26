@@ -70,6 +70,30 @@ def build(m, epochs):
     return tx, epoch
 
 
+def grouped(epoch):
+    """Run multiple epochs without transferring a scalar loss to Python per epoch."""
+
+    @jax.jit
+    def run(carry, train, indices, keys):
+        def step(carry, inputs):
+            carry, losses = epoch(carry, train, *inputs)
+            return carry, losses.mean()
+
+        return jax.lax.scan(step, carry, (indices, keys))
+
+    return run
+
+
+def schedule(seed, n, epochs):
+    rng = np.random.default_rng(seed)
+    idx = np.stack([rng.permutation(n)[:2144].reshape(67, 32) for _ in range(epochs)])
+    key = jax.random.key(seed + 100)
+    keys = jax.vmap(lambda i: jax.random.split(jax.random.fold_in(key, i), 67))(
+        j.arange(epochs)
+    )
+    return j.asarray(idx), keys
+
+
 def evaluate(p, train, test, yext, seed):
     ids = sample(len(train), seed)[:512]
     z = embed(p, test)
@@ -117,36 +141,34 @@ def main(a):
     print(jax.devices(), flush=True)
     for m in a.methods:
         tx, epoch = build(m, a.epochs)
+        run = grouped(epoch)
         for seed in a.seeds:
             path = root / f"{m}-{seed}.json"
             if path.exists() and json.loads(path.read_text())["epochs"] == a.epochs:
                 continue
             p = init(seed, m, 144)
-            rng = np.random.default_rng(seed)
             state = j.zeros((256, D)) if m == "MoCo" else j.zeros(16)
             carry = (p, p, state, tx.init(p), j.array(0))
             start = time.monotonic()
             history = []
             if m != "Random":
-                for e in range(a.epochs):
-                    idx = rng.permutation(len(train))[:2144].reshape(67, 32)
-                    keys = jax.random.split(
-                        jax.random.fold_in(jax.random.key(seed + 100), e), 67
+                indices, keys = schedule(seed, len(train), a.epochs)
+                for e in range(0, a.epochs, 10):
+                    carry, losses = run(
+                        carry, train, indices[e : e + 10], keys[e : e + 10]
                     )
-                    carry, values = epoch(carry, train, idx, keys)
-                    loss = float(values.mean())
-                    if not np.isfinite(loss):
+                    values = np.asarray(losses)
+                    if not np.isfinite(values).all():
                         raise ValueError((m, e))
-                    history.append(loss)
-                    if e in (0, 9, 49, 99):
-                        print(
-                            m,
-                            seed,
-                            e + 1,
-                            loss,
-                            round(time.monotonic() - start, 2),
-                            flush=True,
-                        )
+                    history.extend(values.tolist())
+                    print(
+                        m,
+                        seed,
+                        len(history),
+                        history[-1],
+                        round(time.monotonic() - start, 2),
+                        flush=True,
+                    )
                 p = carry[0]
             elapsed = time.monotonic() - start
             res = evaluate(p, train, test, d["labels"], seed)
