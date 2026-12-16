@@ -25,6 +25,10 @@ def score(s, external):
     yv = np.arange(460) % 2
     fp, _, th = roc_curve(yv, val, drop_intermediate=False)
     cut = th[fp <= 0.05][-1]
+    # Tied top probabilities may make the all-negative ROC point the only valid one.
+    if np.isposinf(cut):
+        assert np.isfinite(s).all() and np.max(s) <= 1.0
+        cut = 2.0
     out = dict(
         validation=roc_auc_score(yv, val), threshold=float(cut), scores=s.tolist()
     )

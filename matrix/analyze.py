@@ -29,6 +29,9 @@ def verify(d, ext):
     y = np.arange(460) % 2
     f, _, th = roc_curve(y, s[:460], drop_intermediate=False)
     cut = th[f <= 0.05][-1]
+    if np.isposinf(cut):
+        assert s.max() <= 1
+        cut = 2.0
     np.testing.assert_allclose(
         [cut, roc_auc_score(y, s[:460])], [d["threshold"], d["validation"]]
     )

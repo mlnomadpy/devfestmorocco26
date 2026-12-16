@@ -60,3 +60,14 @@ class Audit(unittest.TestCase):
                 scores["a", name, seed, "matched", 512] = np.tile(values, 229)
         result = interval(scores, "a", "Perfect", 512)
         np.testing.assert_allclose(list(result.values()), 0.5)
+
+    def test_tied_cutoff(self):
+        from matrix.analyze import verify
+        from v2.adapt import score
+
+        ext = np.arange(50) % 2
+        result = score(np.ones(968), ext)
+        self.assertEqual(result["threshold"], 2.0)
+        self.assertEqual(result["test"]["recall"], 0.0)
+        self.assertEqual(result["external"]["fpr"], 0.0)
+        verify(result, ext)

@@ -45,3 +45,7 @@ make test report
 The full run skips completed folders. For interruption recovery keep both results/matrix and data/matrix. The runner restores a completed pretraining checkpoint after checking SHA-256 and reuses finished downstream records. Interrupted optimizer stages start over. To distribute independent jobs, partition by --arch, --methods or --seeds and merge disjoint directories. Never run two writers for one cell. Do not mix output from different protocols.
 
 A completed folder holds pre.json with 200 loss and timing rows, frozen.json with three probes and diagnostics, six fine-tuning records with selection traces and scores, and done.json. Raw weights remain outside Git. Each prediction vector contains 460 validation, 458 simulated test and 50 external scores in that order. The partial check audits completed cells only. The strict analysis requires all 1,350 evaluations before writing matrix_runs.csv, matrix_means.csv and matrix_selection.json in results/.
+
+### Ties at the operating point
+
+A saturated sigmoid can assign the maximum probability to more than 5% of validation negatives. If no observed threshold qualifies, the only feasible ROC point flags nothing. We encode its infinite threshold as 2.0, above every possible probability, so JSON retains the same decision. We count the resulting zero recall even if ranking is good. We encountered this while saving a 32-label ResNet fit and restarted that fit from the saved I-JEPA encoder after adding this serialization rule.
