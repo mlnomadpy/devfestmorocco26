@@ -1,0 +1,107 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,graphicx,xcolor,amsmath,fancyhdr,microtype}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{112A45}
+\definecolor{teal}{HTML}{00766C}
+\hypersetup{colorlinks=true,urlcolor=teal,pdftitle={Can pretraining reduce the cost of inspecting zellige?}}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{teal}\textbf{DEVFEST MOROCCO 26}\quad / \quad Zellige benchmark}
+\fancyhead[R]{\small JAX \quad CPU PILOT}
+\fancyfoot[L]{\small\color{teal}\href{https://github.com/mlnomadpy/devfestmorocco26}{github.com/mlnomadpy/devfestmorocco26}}
+\fancyfoot[R]{\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\newcommand{\heading}[1]{{\color{ink}\LARGE\bfseries #1\par}\vspace{2pt}}
+\newcommand{\sub}[1]{\par\medskip{\color{teal}\large\bfseries #1\par}\nopagebreak}
+\input{stats.tex}
+\makeatletter\let\inputtablefile\@@input\makeatother\def\inputtable{\inputtablefile table.tex }
+\begin{document}\color{ink}
+\heading{Can pretraining reduce the cost\\of inspecting zellige?}
+\textbf{This pilot found no convincing label savings.} We trained small models from scratch on decorative patterns with simulated defects. At 512 training labels, the pretraining recipe selected on validation scored \ChosenProxyauc{} AUROC on held-out patterns. Supervised training reached \BaseProxyauc{}. A random encoder with a trained probe reached 0.520.
+
+\sub{What a workshop would see}
+Suppose a maâlem in Fès wants to flag cracked pieces before assembly. We need a model that notices damage without rejecting intact designs. We do not have verified crack labels for handmade zellige. Instead we asked two narrower questions. Can a model detect a line added to a new pattern? Does that signal carry over to real industrial tile cracks?
+
+\begin{center}
+\includegraphics[width=.98\linewidth]{curves.pdf}
+\end{center}
+{\small Mean over three seeds. The dashed line marks chance ranking. Each panel has its own vertical scale. The \Winner{} curve uses a masked texture target derived from RGB. The name denotes a surrogate experiment.}
+
+\sub{A mistake that would cost time}
+We chose the threshold on simulated validation examples, maximizing recall minus false positive rate. At 512 labels the selected model caught \ChosenProxyrecall{} of simulated defects and flagged \ChosenProxyfpr{} of untouched images. On the 50 industrial tiles it caught \ChosenRealrecall{} of cracks and flagged \ChosenRealfpr{} of good tiles. These are averages over seeds.
+
+\textbf{Decision.} Keep manual inspection. Spend the next labeling budget on paired views of real pieces and inspector agreement. A model that sends half the workshop back for review has yet to earn its place.
+\newpage
+\heading{From an archive to a controlled test}
+\sub{1 \quad Define the label before fitting a model}
+Anass Iguedmi's \href{https://www.kaggle.com/datasets/anassiguedmi/moroccan-zellige}{Moroccan Zellige v1} contains 1,560 files. The two folder names do not establish whether an image has a crack. We ignored the original classification task and used the images as backgrounds. A low-frequency perceptual hash removed 27 near-duplicate candidates before splitting. Images from closely related motifs can still survive this filter.
+
+\begin{center}
+\begin{tabular}{lrrl}
+\toprule
+Split & Backgrounds & Images & Use\\\midrule
+Training & 1,074 & 2,148 & Pretraining and labeled subsets\\
+Validation & 230 & 460 & Recipe and threshold selection\\
+Test & 229 & 458 & Held-out simulated marks\\
+Industrial & --- & 50 & 17 cracks and 33 good tiles\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each background supplies one untouched image and one copy with a dark, irregular line. Both share the same split and rotation. We drew the line at 96 pixels and reduced the image to 32 pixels per side. A mark only a few pixels wide may nearly disappear. The industrial test uses the \href{https://huggingface.co/datasets/Voxel51/mvtec-ad}{Voxel51 mirror of MVTec AD} with the original tile labels and no simulated edits.
+
+\sub{2 \quad Control the annotation budget}
+Using seeds 11, 23 and 47, we chose nested, balanced subsets with one labeled version per training background. Pretraining used both versions without labels. The 32, 128 and 512 counts exclude evaluation and curation. They represent simulated access to labels. An actual workshop would also pay to find enough rare positives.
+
+\sub{3 \quad Keep the encoder small and common}
+A shared JAX encoder maps 16 patches to 48-dimensional features and mixes local features with a global mean. Each run used 120 AdamW steps, batch size 32 and learning rate 0.001. We fitted a standardized, regularized logistic probe on each frozen representation. Supervised training and FixMatch instead updated the entire model at each budget. The random control isolates the value of learning features before probing.
+
+\sub{4 \quad Keep the transfer test independent}
+Among pretraining entries we selected the largest mean validation AUROC at 512 labels (\Winner{}, \ChosenValidationauc). We reused that recipe across budgets for the plot. Neither test set chose the recipe or calibrated the threshold. The fixed split and three seeds leave substantial uncertainty.
+\newpage
+\heading{Results by training objective}
+Mean test AUROC at each budget. The remaining performance columns use 512 labels. SD is the sample standard deviation across seeds, AP is average precision, and transfer is industrial AUROC. Time is median pretraining wall time in seconds on CPU.
+
+\begin{center}\small
+\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{lrrrrrrr}
+\toprule
+&\multicolumn{3}{c}{Simulated AUROC}&\multicolumn{2}{c}{Simulated}& Industrial & CPU\\
+\cmidrule(lr){2-4}
+Entry & 32 & 128 & 512 & SD & AP & Transfer & Seconds\\
+\midrule
+\inputtable
+\bottomrule
+\end{tabular}
+\end{center}
+\sub{How to read the method names}
+These are small objective-level comparisons. V-JEPA uses a shifted still image. CLIP and ALIGN share one color-tag control. SigLIP scores those same tags pairwise. The 4M variants predict texture or texture plus color. No video, captions or auxiliary sensors were available. DINO variants isolate individual loss terms. Full recipes and links appear in \href{https://github.com/mlnomadpy/devfestmorocco26/blob/master/METHODS.md}{METHODS.md}.
+
+{\small Zero pretraining seconds means no separate pretraining stage. Adaptation still costs time. First-use compilation affects the timings. Equal step counts do not imply equal FLOPs.}
+\newpage
+\heading{What the numbers can support}
+\sub{Does a mark change the score on the very same tile?}
+The main AUROC compares marks and untouched images across backgrounds. We also compared each added mark against its own original. If $s_i^+$ and $s_i^-$ are their scores, paired accuracy is
+\[
+ P=\frac{1}{229}\sum_{i=1}^{229}
+ \left[\mathbf{1}(s_i^+>s_i^-)+\tfrac12\mathbf{1}(s_i^+=s_i^-)\right].
+\]
+At 512 labels the selected surrogate reached \RankWin{} and the supervised baseline reached \RankBase{}. The difference was \Diff{}, with a 95\% percentile interval of $[\Low,\High]$. We averaged the contributions of three seeds for each background and resampled 229 backgrounds with replacement 5,000 times using seed 2026. The interval includes zero and does not capture retraining or model-selection uncertainty.
+
+The model can respond to a mark within a pair while still confusing different designs. A workshop usually sees one piece without a pristine reference. The cross-background score is therefore central to the decision.
+
+\sub{When would pretraining pay?}
+Let $P_0$ be the one-time cost of preparing data and pretraining, $A$ the cost of adapting a model, $S$ the scratch training cost, $c$ the cost per verified label, and $n_p,n_s$ the two label counts at the same quality target. Across $K$ comparable tasks the average costs are
+\[
+ C_{\rm reuse}=P_0/K + A + c n_p,\qquad C_{\rm scratch}=S+c n_s.
+\]
+Reuse saves money when $K>P_0/[S-A+c(n_s-n_p)]$ and the denominator is positive. Costs must use the same currency. Our results cannot estimate the label counts required for reliable inspection, so a dirham saving would be speculative.
+
+\sub{The next experiment in Fès}
+Capture two angles of each piece, record kiln batch and lighting, and ask two inspectors to distinguish acceptable glaze variation from structural damage. Hold out a later firing. Set the operating target with the workshop before training, then measure expert minutes, false rejects and missed cracks at each budget. Use higher resolution and longer training as explicit ablations.
+
+\sub{Reproducibility and rights}
+\small The repository contains per-example scores, manifests, label indices and scripts. Kaggle lists ODbL and DbCL. MVTec AD (Bergmann et al., CVPR 2019) is CC BY-NC-SA 4.0. Review \href{https://github.com/mlnomadpy/devfestmorocco26/blob/master/DATA.md}{DATA.md} before downloading. No source photographs are included.
+\end{document}

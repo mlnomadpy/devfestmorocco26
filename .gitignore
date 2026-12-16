@@ -1,0 +1,12 @@
+data/
+__pycache__/
+.venv/
+*.aux
+*.log
+*.out
+*.toc
+.pytest_cache/
+.ruff_cache/
+*.fdb_latexmk
+*.fls
+*.synctex.gz

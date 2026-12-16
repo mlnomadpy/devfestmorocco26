@@ -1,1 +1,61 @@
-# devfestmorocco26
+# DevFest Morocco 26 · Zellige benchmark
+
+Can pretraining reduce the number of expert labels needed to flag cracks in handmade tiles? This CPU pilot uses **JAX and Optax**, with no pretrained weights. It compares 25 small pretraining entries with random features, supervised training and FixMatch. Three seeds and three nested label budgets give 252 evaluations per domain.
+
+**[Read the four-page PDF](report/report.pdf)** · [LaTeX](report/report.tex) · [All results](results/summary.csv) · [Methods and papers](METHODS.md) · [Data and licenses](DATA.md)
+
+## What we learned
+
+The [Moroccan Zellige archive](https://www.kaggle.com/datasets/anassiguedmi/moroccan-zellige) has no documented crack labels. We used 1,533 filtered backgrounds, drew synthetic marks and held out entire background pairs. We then tested transfer to 17 cracked and 33 good industrial tiles from [MVTec AD](https://www.mvtec.com/company/research/datasets/mvtec-ad). **There is no measured performance on real Fès zellige defects.**
+
+| Mean AUROC at 512 training labels | Simulated marks | Industrial transfer |
+|---|---:|---:|
+| Random encoder + probe | 0.520 | 0.497 |
+| Supervised from scratch | 0.516 | 0.523 |
+| FixMatch | 0.516 | 0.523 |
+| Masked texture prediction (4M surrogate selected on validation) | 0.518 | 0.499 |
+
+The selected recipe ranked the marked copy above its own original 60.6% of the time, compared with 58.8% for supervised training. The paired 95% bootstrap interval for the improvement spans −2.6 to +6.0 percentage points. We cannot claim a reduction in expert labeling cost. At 512 labels, FixMatch accepted under 0.1% of its unlabeled examples on average.
+
+These runs compare training objectives under severe constraints. The 4M variants use RGB-derived targets. Video and language experiments use shifted images and color IDs. CLIP and ALIGN intentionally share one objective. Full-scale models could behave very differently. See [METHODS.md](METHODS.md) before interpreting the rows.
+
+## Reproduce
+
+Use Linux x86-64, Python 3.12, curl and GNU Make. For the PDF install latexmk, pdfLaTeX, Latin Modern and the recommended LaTeX packages. We ran on an AMD EPYC 9V74 CPU with a four-core quota. No GPU or API credentials are required for the published run.
+
+```bash
+git clone https://github.com/mlnomadpy/devfestmorocco26.git
+cd devfestmorocco26
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+make test          # check committed manifests, indices and per-example scores
+make report        # rebuild tables, plot and PDF without downloading images
+```
+
+To rerun training, first read [DATA.md](DATA.md). MVTec AD is licensed for noncommercial use. Source images stay in the ignored data directory.
+
+```bash
+make prepare       # download, verify hashes, split backgrounds and generate labels
+make smoke         # optional two-step check of every entry, writes to data/smoke
+make run           # replaces results/runs with fresh scores and timings
+make test
+make report
+```
+
+For a separate experiment that preserves the published results:
+
+```bash
+JAX_PLATFORMS=cpu python benchmark.py --methods Supervised MAE BYOL --seeds 11 --steps 120 --out data/trial
+```
+
+### Audit trail
+
+1. [prepare.py](prepare.py) records retained backgrounds and external image hashes. The split seed is 2026. Original and altered views never cross partitions.
+2. [benchmark.py](benchmark.py) samples nested 32, 128 and 512 label sets for seeds 11, 23 and 47. [objectives.py](objectives.py) implements the JAX losses. NumPy handles input sampling and scikit-learn handles k-means assignments and evaluation.
+3. [results/runs](results/runs) stores exact training subset indices, CSV metrics and compressed NPZ probabilities. Keys such as `512_test` use the manifest order within each split. Even indices are untouched and odd indices have added marks. Industrial labels follow [external.csv](results/external.csv).
+4. Each threshold maximizes validation recall minus false positive rate, taking the first maximum in descending threshold order. One threshold is reused unchanged on both test sets. The selected pretraining entry maximizes mean validation AUROC at 512 labels. Other rows are exploratory.
+5. [summarize.py](summarize.py) calculates mean AUROC, sample SD, average precision, recall, false positive rate, timing medians and a paired background bootstrap. The timing columns are repeated across domains. Count pretraining once per method and seed, and adaptation once per budget. Compilation and machine load affect times.
+6. [Tests](tests/test_results.py) verify background separation under the chosen hash rule, balanced label subsets, industrial data integrity and saved metrics. We independently reran seed 11 for supervised and masked texture training and reproduced all score arrays within absolute tolerance 1e-6.
+
+The next useful dataset is a consented collection of real workshop pieces with inspector decisions, kiln batches and repeated views. [The collection plan](DATA.md#next-study-in-fès) specifies how to evaluate cost at a fixed operating target.
