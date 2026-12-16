@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 from .analyze import ARCHS, BUDGETS, METHODS, NAMES, collect, select, summarize
+from .figure import draw
 
 
 def render():
@@ -40,12 +41,21 @@ def render():
     out.append(
         f"Recorded pretraining time totals {n.pretrain_s.sum() / 3600:.2f} GPU-hours including compilation and any reclustering. This excludes downstream fitting, setup, serialization and interrupted jobs."
     )
+    draw(avg)
+    out.append(
+        r"\plot{1}{matrix_cost.pdf}{Each point represents one objective on one backbone at 512 labels, averaged across its available seeds. Left, pretraining includes compilation. Right, the shaded region requires at least 90\% recall and at most 5\% false alarms. All cutoffs come from validation.}"
+    )
+    matched = avg.xs(("matched", 512), level=("stage", "budget"))
+    hits = ((matched.test_recall >= 0.9) & (matched.test_fpr <= 0.05)).sum()
+    out.append(
+        f"At 512 labels, {hits} of {len(matched)} matched-rate configurations reached both inspection limits on the simulated test set. These results cannot quantify savings on genuine zellige faults."
+    )
     for a in ARCHS:
         records = avg.loc[a] if a in avg.index.levels[0] else None
         if records is None:
             continue
         baseline = scratch[scratch.arch == a].groupby("budget").mean(numeric_only=True)
-        if a != ARCHS[0] or len(records) > 9 * 14:
+        if a != ARCHS[0] or len(records) > 9 * 2:
             out.append(r"\clearpage")
         out.extend(
             [
