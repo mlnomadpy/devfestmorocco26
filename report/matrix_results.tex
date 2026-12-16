@@ -1,0 +1,20 @@
+At this snapshot, 2 of 150 encoder runs and 18 of 1,350 downstream evaluations passed score reconstruction.
+The sweep is in progress. We withhold cross-method rankings and inferential comparisons until all three seeds are available on both backbones.
+\par
+Recorded pretraining time totals 0.11 GPU-hours including compilation and any reclustering. This excludes downstream fitting, setup, serialization and interrupted jobs.
+\subsection{ResNet-18 at fixed label budgets}
+\tabstart\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrrr@{}}\toprule
+Objective & $n$ & 32 & 128 & 512 & SD & Probe & Recall & FPR & Ind. & Sec.\\\midrule
+\rowcolor{mist}Scratch & 3 & 0.547 & 0.581 & 0.824 & 0.011 & -- & 42.6 & 5.8 & 0.651 & --\\
+MAE & 1 & 0.538 & 0.537 & 0.732 & -- & 0.518 & 27.1 & 4.4 & 0.799 & 157\\
+\bottomrule\end{tabular*}\tabend
+\captionof{table}{Matched-rate simulated test AUROC at three budgets, averaged over $n$ seeds. Remaining performance columns use 512 labels. SD is across seeds, Probe is frozen AUROC, recall and false positives are percentages, Ind. is industrial AUROC and Sec. is mean pretraining time. Dashes denote unavailable or inapplicable values.}
+\subsection{ViT-Tiny/16 at fixed label budgets}
+\tabstart\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrrr@{}}\toprule
+Objective & $n$ & 32 & 128 & 512 & SD & Probe & Recall & FPR & Ind. & Sec.\\\midrule
+\rowcolor{mist}Scratch & 3 & 0.510 & 0.545 & 0.604 & 0.033 & -- & 7.4 & 4.1 & 0.523 & --\\
+MAE & 1 & 0.524 & 0.543 & 0.572 & -- & 0.524 & 6.1 & 3.1 & 0.551 & 225\\
+\bottomrule\end{tabular*}\tabend
+\captionof{table}{Matched-rate simulated test AUROC at three budgets, averaged over $n$ seeds. Remaining performance columns use 512 labels. SD is across seeds, Probe is frozen AUROC, recall and false positives are percentages, Ind. is industrial AUROC and Sec. is mean pretraining time. Dashes denote unavailable or inapplicable values.}

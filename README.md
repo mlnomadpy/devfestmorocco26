@@ -1,5 +1,11 @@
 # DevFest Morocco 26 · Zellige benchmark
 
+## Full comparison · 25 objectives × two backbones
+
+[Protocol and reproduction](MATRIX.md) · [JAX training](matrix/run.py) · [Objectives](matrix/tasks.py) · [Scoring](matrix/analyze.py) · [Run records](results/matrix/)
+
+The extended study targets 150 independently pretrained encoders and 1,350 downstream evaluations. Only folders containing done.json count as completed runs. The strict analysis requires the entire grid. The results below come from the earlier focused experiment.
+
 ## ResNet-18 and ViT-Tiny/16 · Does pretraining save labels?
 
 **[Read the comparative paper](report/report.pdf)** · [LaTeX](report/report.tex) · [Reproduction guide](SCALE.md) · [JAX code](scale/) · [All runs](results/scale_runs.csv) · [Paired intervals](results/scale_delta.csv)

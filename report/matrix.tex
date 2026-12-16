@@ -1,0 +1,21 @@
+\section{Does the objective transfer across architectures?}
+The compact screen nominated masked color prediction. A different objective might make better use of a deeper residual network or a transformer. We therefore cross all 25 objectives with both full backbones and the same three seeds. Our primary comparison holds the number of optimizer updates fixed. A teacher pass, a second view or a round of clustering still costs time. We report elapsed pretraining seconds alongside quality.
+
+\subsection{What changes across objectives?}
+The \repo{MATRIX.md}{method map} describes eight families. Pixel and noise losses reward reconstruction. Masked color and texture losses discard detail through quantization. Latent prediction and self-distillation learn the targets themselves. Instance discrimination separates views of different images, which may penalize two nearly identical motifs. Negative-free methods instead use asymmetric targets or control batch statistics. Clustering trades instance identity for group membership. Pair matching tests whether a second description of the same pattern helps.
+
+We use a common 128-channel local projection at 36 locations. MAE hides 27 cells and still encodes the full grid. The JEPA variants hide a contiguous nine-cell region. A shifted still supplies the V-JEPA target. Histograms stand in for text and texture bins stand in for extra modalities. These proxies isolate losses available on this dataset. They cannot test video or language understanding.
+
+\subsection{Comparison and uncertainty}
+Every run retains the student after 6,600 updates. This avoids choosing among incompatible pretext losses. Even the BEiT variant has a different head and checkpoint rule from the focused study. Each encoder supplies three frozen probes and six 150-epoch fits. Scratch controls are shared with the focused study. For each backbone $a$, we select
+\[
+m_a^*=\arg\max_m \frac{1}{3}\sum_s\AU_{\rm val}(a,m,s,512)
+\]
+at the matched rate and retain this choice across budgets. The paired intervals use the same resampled backgrounds as before. They condition on the selected models and omit selection uncertainty. Rank agreement uses Spearman correlation across the 25 test means. Repeated use of these test backgrounds makes this analysis exploratory.
+
+\clearpage
+\subsection{Reading the matched comparisons}
+Each row represents an objective at a fixed architecture. Compare its 512-label column with scratch to assess initialization and with its frozen probe to assess the value of updating the encoder. A high industrial AUROC can coexist with poor industrial recall because we carry the validation threshold across domains. The industrial sample includes only 17 cracked pieces. One additional detection changes recall by 5.9 percentage points for a single model.
+
+\input{matrix_results.tex}
+\clearpage

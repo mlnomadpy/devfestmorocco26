@@ -15,6 +15,7 @@ summary:
 	python -m v2.summarize
 	python -m scale.analyze
 	python -m scale.frozen
+	python -m matrix.paper
 report: summary
 	cd report && latexmk -pdf -interaction=nonstopmode -halt-on-error report.tex
 test:

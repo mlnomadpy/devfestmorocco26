@@ -133,7 +133,7 @@ ViT-Tiny/16 & 5,493,696 & $6\times6$ & 192 & Class token\\
 \captionof{table}{Encoder counts exclude task heads. The native $96\times96$ input produces only 36 image tokens for ViT. Upsampling would not recover finer source detail.}
 
 \subsection{Choosing a pretraining target}
-The earlier compact-encoder study compared 25 objectives on this split. After full fine-tuning, a masked color objective led on mean validation AUROC at 512 labels. We carried that objective forward, rather than selecting a different winner independently on each large model. This is a follow-up on a selected recipe. It is not a factorial sweep of all 25 objectives on both architectures.
+The earlier compact-encoder study compared 25 objectives on this split. After full fine-tuning, a masked color objective led on mean validation AUROC at 512 labels. We carried that objective forward, rather than selecting a different winner independently on each large model. We first evaluate this recipe in isolation. A separate experiment crosses all 25 objectives with both backbones.
 
 After flips, gain jitter and channel shifts, partition the image into 36 non-overlapping cells. Map each mean RGB channel to four equal bins, yielding $c_i\in\{0,\ldots,63\}$. A uniform random mask $M$ hides exactly 18 cells with the centered pixel value zero. We minimize
 \[
@@ -166,7 +166,7 @@ The primary contrast within each architecture is masked pretraining versus scrat
 These intervals condition on the trained models, chosen split and reused validation set. They do not account for a new training corpus, earlier method selection or simultaneous testing of multiple contrasts. The seed standard deviations describe optimization and subset variation separately. A target met only on the simulated test would still require independent workshop verification.
 \clearpage
 
-\section{Results}
+\section{Results of the masked color study}
 \subsection{Learning trajectories and checkpoint selection}
 \plot{1}{learning.pdf}{Learning dynamics across the three seeds. The upper panels show training loss (gray) and fixed-mask validation loss (teal). The lower panels compare downstream validation at 512 labels. Curves are seed means, shaded bands span the observed minimum and maximum, and the dotted line indicates chance ranking.}
 
@@ -232,7 +232,7 @@ Encoder & Pretrained arm & Labels & $\Delta$ AUROC & Paired 95\% interval\\
 \input{sensitivity.tex}
 
 \section{Compute and annotation costs}
-The retained GPU experiment comprises six pretraining jobs and 54 supervised fits. Together these used 39,600 pretraining updates and 56,700 downstream updates. The largest budget receives 16 times as many supervised steps as the smallest. Step costs vary by backbone. We exclude an interrupted ViT run that was repeated to recover complete logs.
+The focused experiment comprises six pretraining jobs and 54 supervised fits. Together these used 39,600 pretraining updates and 56,700 downstream updates. The largest budget receives 16 times as many supervised steps as the smallest. Step costs vary by backbone. We exclude an interrupted ViT run that was repeated to recover complete logs.
 
 \input{timings.tex}
 
@@ -243,6 +243,7 @@ S(K)=c_\ell (N^*_{\rm scratch}-N^*_{\rm pre})-\Delta C-C_p/K .
 Only a positive margin before pretraining can yield a finite break-even value of $K$. Reusing a model spreads its cost only if the downstream performance transfers. Parallelizing training across GPUs can shorten elapsed time without lowering total accelerator-hours.
 \clearpage
 
+\input{matrix.tex}
 \section{Discussion}
 \subsection{The value of supervision depends on what it contains}
 The earlier experiments changed the type of supervision as well as the encoder. For example, the renderer identifies precisely which pixels it changes. A local detector used that information to predict the changed fraction in each $4\times4$ region and averaged its 16 strongest probabilities. At the same nominal image budget it received more supervision than a model trained on one binary label per image.
