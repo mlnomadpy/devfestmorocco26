@@ -12,6 +12,7 @@ run:
 summary:
 	python summarize.py
 	python followup_summary.py
+	python -m v2.summarize
 report: summary
 	cd report && latexmk -pdf -interaction=nonstopmode -halt-on-error report.tex
 test:

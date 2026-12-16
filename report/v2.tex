@@ -1,0 +1,83 @@
+\clearpage
+\fancyhead[R]{\small JAX \quad FULL COMPARISON}
+\heading{What changes when we train the encoder?}
+We returned to all 25 pretraining objectives and five controls. The new shared model uses a $12\times12$ patch grid, three residual convolutional blocks, four-head self-attention and a feed-forward block. Each run starts from random weights. With the same seed, the encoder starts identically for all methods.
+
+\sub{Three ways to spend the budget}
+\textbf{Frozen.} Pretrain for 32 epochs, then train a logistic classifier on global averages and the strongest local features. \textbf{Time cap.} Repeat the frozen evaluation on a checkpoint estimated to fit six seconds of steady-state T4 time. \textbf{Tuned.} Start from the final pretrained encoder and update every layer for 256 steps. Compare with an identical model trained from scratch.
+
+\begin{center}
+\includegraphics[width=\linewidth]{v2curves.pdf}
+\end{center}
+
+For each comparison, we picked a single pretrained method by mean validation AUROC at 512 labels and kept that choice for all three budgets. The table reports simulated AUROC at 512 labels. The difference is relative to a random frozen encoder for the first two rows and supervised training for the third.
+\begin{center}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Readout & Selection & Validation & Test & Difference & 95\% interval\\
+\midrule
+\inputtablefile v2picks.tex
+\bottomrule
+\end{tabular}
+\end{center}
+
+\sub{How certain is the difference?}
+We resampled 229 test backgrounds 2,000 times, keeping each clean and marked pair together. The same resample applies to both recipes and all three seeds. Intervals condition on those training runs and the validation choice. They do not capture the uncertainty of training on a different collection or testing in another workshop.
+
+\input{v2finding.tex}
+\clearpage
+\heading{All 25 pretraining objectives}
+Each model saw 67,584 training draws per seed. Some objectives also compute a second view, maintain a teacher, or recompute clusters. A common update count can therefore hide large differences in elapsed time.
+
+\begin{center}
+\small\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+& \multicolumn{2}{c}{Cost} & \multicolumn{3}{c}{Frozen} & \multicolumn{4}{c}{Fine-tuned}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-10}
+Method & Sec. & Epoch & Cap & Full & $k$-NN & Test & Ind. & TPR & FPR\\
+\midrule
+\inputtablefile v2rows.tex
+\bottomrule
+\end{tabular}
+\end{center}
+{\small All scores use 512 images for adaptation, averaged across three seeds. Sec. estimates the cost of 32 epochs from cumulative timing of the two warm runs. Epoch is the latest four-epoch checkpoint estimated within the cap. Cap, Full and $k$-NN are simulated AUROC. Test and Ind. are simulated and industrial AUROC. TPR and FPR are simulated percentages at the locked validation threshold.}
+
+\sub{What the names mean}
+These are objective-level adaptations under a shared architecture. V-JEPA uses a shifted grid. CLIP, ALIGN and SigLIP use color histograms. BEiT, 4M and 4M-21 use RGB-derived targets. DINOv2 and DINOv3 isolate selected loss terms. The study cannot evaluate video, language or independent modalities, or reproduce released foundation models.
+
+\href{https://github.com/mlnomadpy/devfestmorocco26/blob/master/V2.md}{Training details and method-specific limitations}
+\clearpage
+\heading{What would the workshop pay for?}
+We need to know how often the maâlem has to intervene. A higher ranking score alone cannot answer this. The action is to flag or pass each piece at a threshold chosen before viewing the test results.
+
+\begin{center}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+&\multicolumn{3}{c}{Simulated AUROC}&\multicolumn{4}{c}{512 images}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+Recipe & 32 & 128 & 512 & Ind. & TPR & FPR & Ind. TPR\\
+\midrule
+\inputtablefile v2controls.tex
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Random uses a frozen probe. The last row is the validation-selected tuned method. Ind. is industrial AUROC. Rates are percentages. The final column applies the same threshold to industrial cracks.}
+
+\sub{How the controls differ}
+Supervised uses distinct backgrounds and binary labels. FixMatch adds high-confidence pseudo-labels from weak views. Paired uses half as many backgrounds and both rendered versions, with an extra ranking loss. Dense uses the same pairs to generate location targets for each $8\times8$ cell. The previous detector used finer $4\times4$ cells and a different schedule. The two localization runs should be read separately.
+
+\sub{When can we claim a saving?}
+For method $m$ and budget $b$, average the test rates across seeds at thresholds calibrated separately on validation. Define
+\[
+ N_m^*=\min\{b\in\{32,128,512\}: \operatorname{TPR}_{m,b}\geq .90,\
+ \operatorname{FPR}_{m,b}\leq .05\}.
+\]
+If the set is empty the target is unreached. When both models qualify, compare the value of the reduced training set with the cost of pretraining, collection, adaptation and review. At $K$ uses and hourly cost $c_g$, a one-off pretraining run taking $t$ hours contributes $c_g t/K$ per use. This assumes the encoder actually transfers to all $K$ uses.
+
+\input{v2decision.tex}
+
+\sub{What remains unknown}
+The same simulated pairs and 50 industrial tiles were used in earlier rounds. A new workshop needs its own calibration set, genuine faults adjudicated by a craftsperson and a blind test across production days. Include that time in the bill.

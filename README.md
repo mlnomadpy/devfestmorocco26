@@ -1,5 +1,25 @@
 # DevFest Morocco 26 · Zellige benchmark
 
+## Full comparison · 25 objectives and five controls
+
+**[Ten-page report](report/report.pdf)** · [Method map and rerun guide](V2.md) · [Mean results](results/v2_means.csv) · [720 evaluations](results/v2_scores.csv) · [Paired intervals](results/v2_selection.json) · [JAX code](v2/)
+
+We trained 75 encoders from scratch on a Colab T4. Each uses 1,091,840 parameters and combines local convolutions with attention. Three seeds, three training budgets and a common split let us compare frozen features, a six-second pretraining cap and full fine-tuning. These are compact objective-level adaptations. In particular, image-derived proxies cannot establish performance on language, video or real multimodal tasks.
+
+| Mean simulated test AUROC | 32 images | 128 images | 512 images | Industrial at 512 |
+|---|---:|---:|---:|---:|
+| Scratch | 0.524 | 0.586 | 0.722 | 0.559 |
+| FixMatch | 0.522 | 0.577 | 0.723 | 0.554 |
+| BEiT-style color target, fine-tuned | 0.569 | 0.625 | 0.784 | 0.528 |
+| Paired, extra supervision | 0.618 | 0.724 | 0.809 | 0.560 |
+| Dense mask, extra supervision | 0.657 | 0.725 | 0.758 | 0.505 |
+
+**The selected pretrained model improved ranking but missed the workshop target.** A BEiT-style fixed color target led on validation after fine-tuning at 512 images. Its simulated AUROC gain over scratch was 0.061 before rounding (paired 95% bootstrap interval 0.043–0.080). At its locked threshold it caught 26.5% of simulated marks with 4.7% false alarms and missed all 17 industrial cracks in every run. No new recipe reached 90% recall while holding false alarms at or below 5%.
+
+When frozen, the two-target 4M-21 proxy led on validation. It scored 0.615 simulated AUROC against 0.564 for random features. With the six-second cap it scored 0.611. See pages 8–10 for the full comparison and [V2.md](V2.md) for caveats. These reused splits contain no verified workshop cracks. We cannot quantify how many expert labels the maâlem can save.
+
+## Earlier experiments
+
 **[Synthetic localization study](LOCAL.md)** · 0.974 simulated AUROC and 0.882 industrial AUROC. The locked threshold caught only 2 or 3 of 17 industrial cracks per seed. [Raw results](results/local)
 
 **[100-epoch follow-up](FOLLOWUP.md)** · [Per-seed metrics](results/followup.csv) · [JAX training code](longer.py)
