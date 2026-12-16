@@ -1,0 +1,29 @@
+\clearpage
+\section{What can a frozen encoder reveal?}
+A linear probe tests whether a simple classifier can access defect information without updating any feature weights. A model can be a useful initialization even when the binary task is difficult to solve with that restricted readout. This diagnostic uses the same random initial encoders and the six selected pretraining checkpoints, with no access to the downstream model parameters.
+
+\subsection*{Readout and geometry}
+We extract the post-pooling ResNet vector or the normalized ViT class token in FP32 on CPU. ResNet uses fixed normalization statistics from pretraining or the initialization defaults for random weights. The class token in our masked ViT participates in self-attention but receives no direct classification loss during pretraining. The probe therefore tests one specific readout.
+
+For each label budget, standardize each feature using only its labeled training subset. Fit a binary logistic model with 1,000 full-batch gradient steps minimizing mean cross-entropy plus $0.01\lVert w\rVert_2^2$, excluding the intercept. The learning rate uses a bound on the Hessian norm, as in the earlier screen. All diagnostics below use unstandardized validation features.
+
+Given the singular values $\sigma_i$ of the validation matrix $Z$, set $p_i=\sigma_i/\sum_j\sigma_j$. Effective rank \cite{rankme} counts the approximate number of directions carrying substantial mass. Alignment and log uniformity \cite{wang} compare unit-normalized representations $u_i$ with their flipped counterparts $u'_i$ and with other images, respectively.
+\begin{align*}
+R(Z)&=\exp\left(-\sum_i p_i \log p_i\right),&
+A&=\frac{1}{n}\sum_i\lVert u_i-u'_i\rVert_2^2,\\
+U&=\log\left[\frac{2}{n(n-1)}\sum_{i<j}\exp(-2\lVert u_i-u_j\rVert_2^2)\right].
+\end{align*}
+
+\tabstart
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrrr@{}}
+\toprule
+& &\multicolumn{3}{c}{Simulated AUROC}&Ind.&\multicolumn{3}{c}{Geometry}\\
+\cmidrule(lr){3-5}\cmidrule(lr){7-9}
+Model & Encoder &32&128&512&512&$R$&$A$&$U$\\
+\midrule
+\rows probe_results.tex
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Frozen linear probes and validation geometry, averaged over seeds. Lower alignment error means more invariance to a horizontal flip. More negative log uniformity indicates greater separation on the unit sphere. Absolute ranks depend on feature dimension.}
+\input{probe_findings.tex}

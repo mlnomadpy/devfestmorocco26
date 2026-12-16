@@ -1,0 +1,5 @@
+At the same downstream learning rate, masked initialization improved mean simulated AUROC in all six architecture--budget comparisons. ResNet's largest gain was at 128 labels ($+0.086$). ViT's largest gain was at 512 ($+0.073$). The ResNet scratch baseline at 512 labels also exceeded both pretrained ViT configurations. This comparison reflects architecture, optimization and spatial resolution together.
+
+The label curves show why comparing performance at a single budget is insufficient. With just 32 labels, pretrained ViT reached 0.558, slightly above the scratch model's 0.545 at 128. Both scores were close to chance. Counting the difference as 96 saved labels would credit a model for matching a weak baseline without meeting an inspection need.
+
+The industrial ranking did not mirror every improvement. At 512 labels the matched-rate ResNet improved from 0.651 to 0.764 industrial AUROC, whereas ViT changed from 0.523 to 0.545. These are descriptive estimates from a reused sample with only 17 positives.

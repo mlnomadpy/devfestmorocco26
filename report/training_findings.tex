@@ -1,0 +1,3 @@
+The additional epochs mattered differently across seeds. Two ViT runs reached minimum validation loss at epoch 190, whereas the third peaked at 110. ResNet's best epochs ranged from 90 to 200. A ten-epoch observation grid cannot locate a finer optimum. One run reached its measured minimum at the end, so these trajectories do not establish convergence for every seed.
+
+The separation between training and validation loss is particularly clear for ResNet. By epoch 200 the mean training loss was about 0.66 and validation loss remained above 1.0. Increasing the number of updates lets the model fit the training patterns more closely than new ones. We therefore select checkpoints by validation performance throughout.

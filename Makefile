@@ -13,6 +13,8 @@ summary:
 	python summarize.py
 	python followup_summary.py
 	python -m v2.summarize
+	python -m scale.analyze
+	python -m scale.frozen
 report: summary
 	cd report && latexmk -pdf -interaction=nonstopmode -halt-on-error report.tex
 test:

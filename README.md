@@ -1,8 +1,25 @@
 # DevFest Morocco 26 · Zellige benchmark
 
-## Full comparison · 25 objectives and five controls
+## ResNet-18 and ViT-Tiny/16 · Does pretraining save labels?
 
-**[Ten-page report](report/report.pdf)** · [Method map and rerun guide](V2.md) · [Mean results](results/v2_means.csv) · [720 evaluations](results/v2_scores.csv) · [Paired intervals](results/v2_selection.json) · [JAX code](v2/)
+**[Read the comparative paper](report/report.pdf)** · [LaTeX](report/report.tex) · [Reproduction guide](SCALE.md) · [JAX code](scale/) · [All runs](results/scale_runs.csv) · [Paired intervals](results/scale_delta.csv)
+
+We carried the validation-selected masked color objective from the compact screen into two full architectures. Six encoders ran for 200 pretraining epochs. We trained 54 downstream classifiers for 150 epochs each and evaluated 36 frozen probes. Every comparison uses the same nested labeled examples, three seeds and a common split. No external model weights enter training.
+
+| Architecture and initialization | 32 labels | 128 labels | 512 labels | Industrial at 512 |
+|---|---:|---:|---:|---:|
+| ResNet-18, scratch | 0.547 | 0.581 | 0.824 | 0.651 |
+| ResNet-18, masked, same LR | 0.572 | 0.667 | **0.881** | 0.764 |
+| ResNet-18, masked, lower LR | 0.560 | 0.655 | 0.836 | 0.783 |
+| ViT-Tiny/16, scratch | 0.510 | 0.545 | 0.604 | 0.523 |
+| ViT-Tiny/16, masked, same LR | 0.558 | 0.587 | **0.677** | 0.545 |
+| ViT-Tiny/16, masked, lower LR | 0.544 | 0.586 | 0.672 | 0.462 |
+
+The first three numeric columns report mean simulated test AUROC. The last uses 17 cracked and 33 sound industrial tiles from MVTec AD. **We have no verified labels for defects on handmade zellige.** Matched-rate pretraining improved simulated rankings for both architectures at every budget. The strongest ResNet caught 59.7% of simulated marks at 6.0% false alarms. Neither backbone reached the target of 90% recall with at most 5% false alarms. We cannot claim a reduction in expert labeling costs.
+
+## Earlier compact comparison · 25 objectives and five controls
+
+**[Earlier ten-page report](report/legacy.pdf)** · [Method map and rerun guide](V2.md) · [Mean results](results/v2_means.csv) · [720 evaluations](results/v2_scores.csv) · [Paired intervals](results/v2_selection.json) · [JAX code](v2/)
 
 We trained 75 encoders from scratch on a Colab T4. Each uses 1,091,840 parameters and combines local convolutions with attention. Three seeds, three training budgets and a common split let us compare frozen features, a six-second pretraining cap and full fine-tuning. These are compact objective-level adaptations. In particular, image-derived proxies cannot establish performance on language, video or real multimodal tasks.
 
@@ -16,7 +33,7 @@ We trained 75 encoders from scratch on a Colab T4. Each uses 1,091,840 parameter
 
 **The selected pretrained model improved ranking but missed the workshop target.** A BEiT-style fixed color target led on validation after fine-tuning at 512 images. Its simulated AUROC gain over scratch was 0.061 before rounding (paired 95% bootstrap interval 0.043–0.080). At its locked threshold it caught 26.5% of simulated marks with 4.7% false alarms and missed all 17 industrial cracks in every run. No new recipe reached 90% recall while holding false alarms at or below 5%.
 
-When frozen, the two-target 4M-21 proxy led on validation. It scored 0.615 simulated AUROC against 0.564 for random features. With the six-second cap it scored 0.611. See pages 8–10 for the full comparison and [V2.md](V2.md) for caveats. These reused splits contain no verified workshop cracks. We cannot quantify how many expert labels the maâlem can save.
+When frozen, the two-target 4M-21 proxy led on validation. It scored 0.615 simulated AUROC against 0.564 for random features. With the six-second cap it scored 0.611. See pages 8–10 of the earlier report for the full comparison and [V2.md](V2.md) for caveats. These reused splits contain no verified workshop cracks. We cannot quantify how many expert labels the maâlem can save.
 
 ## Earlier experiments
 

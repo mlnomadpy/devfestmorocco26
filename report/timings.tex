@@ -1,0 +1,9 @@
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Encoder & Pretrain & Scratch & Same LR & Lower LR\\
+\midrule
+\rows warm_times.tex
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Median wall seconds on one T4 for seeds 23 and 47. Downstream columns use 512 labels and exclude pretraining. Times include validation but exclude setup, test scoring and serialization. Seed 11 absorbs most compilation costs.}

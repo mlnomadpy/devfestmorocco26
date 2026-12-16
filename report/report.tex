@@ -1,110 +1,338 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=22mm,headheight=15pt]{geometry}
+\usepackage[inner=23mm,outer=23mm,top=24mm,bottom=23mm,headheight=16pt,headsep=8mm]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,booktabs,graphicx,xcolor,amsmath,fancyhdr,microtype}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,graphicx,amsmath,amssymb,booktabs,array,fancyhdr,titlesec,caption}
+\usepackage[table]{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage{hyperref}
-\definecolor{ink}{HTML}{112A45}
-\definecolor{teal}{HTML}{00766C}
-\hypersetup{colorlinks=true,urlcolor=teal,pdftitle={Can pretraining reduce the cost of inspecting zellige?}}
-\renewcommand{\familydefault}{\sfdefault}
+\definecolor{ink}{HTML}{162B40}
+\definecolor{jade}{HTML}{006D62}
+\definecolor{slate}{HTML}{435A6B}
+\definecolor{mist}{HTML}{F0F6F5}
+\definecolor{line}{HTML}{B4C8C8}
+\hypersetup{colorlinks=true,linkcolor=jade,citecolor=jade,urlcolor=jade,pdftitle={Pretraining and label efficiency for simulated defects in Moroccan zellige}}
+\urlstyle{same}
 \pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\small\color{teal}\textbf{DEVFEST MOROCCO 26}\quad / \quad Zellige benchmark}
-\fancyhead[R]{\small JAX \quad CPU PILOT}
-\fancyfoot[L]{\small\color{teal}\href{https://github.com/mlnomadpy/devfestmorocco26}{github.com/mlnomadpy/devfestmorocco26}}
-\fancyfoot[R]{\thepage}
-\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
-\newcommand{\heading}[1]{{\color{ink}\LARGE\bfseries #1\par}\vspace{2pt}}
-\newcommand{\sub}[1]{\par\medskip{\color{teal}\large\bfseries #1\par}\nopagebreak}
-\input{stats.tex}
-\makeatletter\let\inputtablefile\@@input\makeatother\def\inputtable{\inputtablefile table.tex }
-\begin{document}\color{ink}
-\heading{Can pretraining reduce the cost\\of inspecting zellige?}
-\textbf{This pilot found no convincing label savings.} We trained small models from scratch on decorative patterns with simulated defects. At 512 training labels, the pretraining recipe selected on validation scored \ChosenProxyauc{} AUROC on held-out patterns. Supervised training reached \BaseProxyauc{}. A random encoder with a trained probe reached 0.520.
+\fancyhead[L]{\small\sffamily\bfseries\color{jade}ZELLIGE\quad/\quad COMPARATIVE STUDY}
+\fancyhead[R]{\small\sffamily\color{slate}Vision models trained from scratch}
+\fancyfoot[L]{\footnotesize\sffamily\color{slate}\href{https://github.com/mlnomadpy/devfestmorocco26}{DevFest Morocco 2026\quad/\quad Code and results}}
+\fancyfoot[R]{\small\sffamily\bfseries\color{jade}\thepage}
+\renewcommand{\headrule}{\color{line}\hrule width\headwidth height .5pt}
+\fancypagestyle{first}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\color{jade}\thesection}{.75em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{jade}}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{11pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
+\renewcommand{\arraystretch}{1.16}
+\captionsetup{font={small,sf},labelfont={bf,color=jade},labelsep=period,justification=raggedright,singlelinecheck=false,skip=5pt}
+\makeatletter\let\rows\@@input\makeatother
+\newcommand{\plot}[3]{\par\begingroup\centering\includegraphics[width=#1\linewidth]{#2}\par\endgroup\captionof{figure}{#3}}
+\newcommand{\note}[1]{\par{\small\sffamily\color{slate}#1\par}}
+\newcommand{\repo}[2]{\href{https://github.com/mlnomadpy/devfestmorocco26/blob/master/#1}{#2}}
+\newcommand{\tabstart}{\begingroup\centering\small\sffamily\setlength{\tabcolsep}{5pt}\arrayrulecolor{line}}
+\newcommand{\tabend}{\par\endgroup}
+\newcommand{\AU}{\mathrm{AUROC}}
+\newcommand{\tpr}{\mathrm{TPR}}
+\newcommand{\fpr}{\mathrm{FPR}}
+\begin{document}\color{ink}\thispagestyle{first}
+{\sffamily\small\bfseries\color{jade}DEVFEST MOROCCO 2026\quad/\quad EMPIRICAL STUDY\hfill COMPUTER VISION}\par
+{\color{jade}\hrule height 1.2pt}
+\vspace{9pt}
+{\fontsize{24}{28}\selectfont\bfseries\raggedright Pretraining and label efficiency for\\simulated defects in Moroccan zellige\par}
+{\sffamily\large\color{slate}A comparative study of ResNet-18, ViT-Tiny/16 and compact encoders\par}
+\vspace{4pt}
+{\color{line}\hrule}
+\subsection*{Abstract}
+\input{abstract.tex}
+\note{\textbf{Keywords}\quad self-supervision \enspace$\cdot$\enspace label efficiency \enspace$\cdot$\enspace industrial inspection \enspace$\cdot$\enspace domain shift}
+\section{Introduction}
+A workshop in Fès could collect photographs of zellige more quickly than a maâlem could inspect and label each piece. Suppose a classifier first learned from those photographs without labels. How much inspection time could the workshop avoid while still catching most cracks? This question requires an operating point as well as a ranking metric. A model that orders two pieces correctly can still pass both of them at the wrong threshold.
 
-\sub{What a workshop would see}
-Suppose a maâlem in Fès wants to flag cracked pieces before assembly. We need a model that notices damage without rejecting intact designs. We do not have verified crack labels for handmade zellige. Instead we asked two narrower questions. Can a model detect a line added to a new pattern? Does that signal carry over to real industrial tile cracks?
+Our starting data contain decorative motifs without verified crack annotations. We therefore study a narrower controlled task. Given a previously unseen background, identify whether a synthetic mark was added. We separately test whether the learned scores carry over to photographs of cracked industrial tiles. Neither domain establishes performance on handmade zellige in Fès.
 
-\begin{center}
-\includegraphics[width=.98\linewidth]{curves.pdf}
-\end{center}
-{\small Mean over three seeds. The dashed line marks chance ranking. Each panel has its own vertical scale. The \Winner{} curve uses a masked texture target derived from RGB. The name denotes a surrogate experiment.}
+\textbf{Research questions.} Does masked pretraining improve ranking at a fixed label budget? Does that effect persist as we change the backbone and learning rate? Finally, does either model reach an inspection target with fewer labels? We compare matched training runs, examine their validation trajectories and evaluate the locked thresholds on both test domains.
 
-\sub{A mistake that would cost time}
-We chose the threshold on simulated validation examples, maximizing recall minus false positive rate. At 512 labels the selected model caught \ChosenProxyrecall{} of simulated defects and flagged \ChosenProxyfpr{} of untouched images. On the 50 industrial tiles it caught \ChosenRealrecall{} of cracks and flagged \ChosenRealfpr{} of good tiles. These are averages over seeds.
+\note{This is an exploratory research report. The \repo{SCALE.md}{experiment protocol}, \repo{results/scale_runs.csv}{per-run measurements} and \repo{report/legacy.pdf}{earlier benchmark report} accompany the paper.}
+\clearpage
 
-\textbf{Decision.} Keep manual inspection. Spend the next labeling budget on paired views of real pieces and inspector agreement. A model that sends half the workshop back for review has yet to earn its place.
-\newpage
-\heading{From an archive to a controlled test}
-\sub{1 \quad Define the label before fitting a model}
-Anass Iguedmi's \href{https://www.kaggle.com/datasets/anassiguedmi/moroccan-zellige}{Moroccan Zellige v1} contains 1,560 files. The two folder names do not establish whether an image has a crack. We ignored the original classification task and used the images as backgrounds. A low-frequency perceptual hash removed 27 near-duplicate candidates before splitting. Images from closely related motifs can still survive this filter.
+\section{Related work}
+\subsection{Architectures and data efficiency}
+Residual connections permit deep convolutional models to learn corrections to an identity path \cite{he}. A vision transformer instead encodes non-overlapping patches with position embeddings and attention \cite{vit}. DeiT showed how carefully chosen training recipes can make this approach competitive at smaller scales \cite{deit}. Our dataset is several orders of magnitude smaller than ImageNet. We compare two established architectures with native-resolution inputs, without distillation, downloaded weights or a teacher trained on external data. The comparison concerns these recipes on this dataset.
 
-\begin{center}
-\begin{tabular}{lrrl}
+\subsection{What pretraining asks an encoder to predict}
+Contrastive learning distinguishes related views from other examples \cite{simclr,moco}. Negative-free objectives predict a target representation or constrain its distribution \cite{byol,vicreg}. DINO uses a teacher distribution across views \cite{dino}. These methods depend on which transformations preserve the downstream signal. An aggressive crop can remove a thin line while leaving the surrounding pattern recognizable.
+
+Masked objectives differ in the information the network must recover. MAE predicts pixels \cite{mae}, BEiT predicts discrete visual tokens \cite{beit}, and I-JEPA predicts representations in held-out regions \cite{ijepa}. We use a fixed color vocabulary to test discrete prediction without importing a learned tokenizer. A uniform region may be easy to predict even when the model ignores small defects. This makes the gap between pretraining loss and downstream performance particularly informative.
+
+\subsection{Evaluation and inspection}
+Linear probing holds the representation fixed. Fine-tuning measures how well its parameters initialize supervised optimization \cite{kornblith}. Geometric diagnostics such as alignment, uniformity and effective rank characterize different properties of the embedding distribution \cite{wang,rankme}. None specifies a rejection threshold. Our preliminary screen uses both kinds of evaluation before the larger backbone study.
+
+MVTec AD provides real industrial defects and normal examples \cite{mvtec}. Its standard anomaly-detection protocol differs from ours. We use only the crack and good test subsets for zero-adaptation transfer. We train neither a normality model on its training images nor a threshold on its labels. Scores here should not be compared with published MVTec leaderboard results.
+
+\subsection{The cost of a fair comparison}
+Longer training can narrow a gap initially attributed to pretraining. He et al.\ found that randomly initialized detectors can catch up to ImageNet-initialized systems given suitable training schedules \cite{rethinking}. A fixed epoch count can also hide different costs per update. Our earlier screen therefore compares both a fixed number of steps and a common time cap. Here we hold the supervised schedule fixed within each architecture and separately account for the extra pretraining.
+
+Large-scale approaches such as DINOv2 and DINOv3 combine representation objectives with extensive data selection and training pipelines \cite{dinov2,dinov3}. A loss term alone cannot stand in for such a system. We distinguish reduced objective-level experiments from comparisons of full backbone architectures throughout.
+
+\clearpage
+\section{Preliminaries}
+Let $x_i^0$ denote the original background and $x_i^1$ its marked counterpart. A score $s(x)=g_\phi(f_\theta(x))$ increases with evidence of the added mark. The observed label is the rendering intervention $y\in\{0,1\}$. An original photo can contain pre-existing damage or dark edges. We make no assumption about its physical integrity.
+
+\subsection{Ranking, decisions and label cost}
+For $n_+$ marked and $n_-$ original images, the empirical area under the receiver operating characteristic curve is the fraction of correctly ordered positive--negative pairs, counting ties as half \cite{fawcett}.
+\[
+\widehat{\AU}=\frac{1}{n_+n_-}\sum_{i=1}^{n_+}\sum_{j=1}^{n_-}
+\left[\mathbf{1}(s_i^+>s_j^-)+\tfrac12\mathbf{1}(s_i^+=s_j^-)\right].
+\]
+All cross-background comparisons enter this statistic. We preserve the pairing of the underlying observations when estimating its uncertainty. We also report average precision (AP), the sum of precision weighted by recall increments. The balanced simulated test has a different class prevalence from a production line, which changes the interpretation of precision \cite{saito}.
+
+For each fitted model, we choose the lowest observed validation threshold $\tau$ with an empirical false positive rate at most $0.05$. A score at or above $\tau$ triggers review. We then freeze $\tau$ and recompute both rates on unseen backgrounds and on industrial tiles. Each seed has its own threshold. Distribution shift can change the false alarm rate at that threshold.
+
+For a training recipe $m$, define the first qualifying budget on the tested grid as
+\[
+N_m^*=\min\{b\in\{32,128,512\}:\ \overline{\tpr}_{m,b}\geq 0.90,\quad
+\overline{\fpr}_{m,b}\leq0.05\}.
+\]
+Bars denote means over three training seeds. Both limits are illustrative engineering targets. The minimum of an empty set is reported as \emph{unreached}. We report the difference $N^*_{\rm scratch}-N^*_{\rm pre}$ only when both exist. A higher AUROC alone cannot determine this difference.
+
+\section{Data and experimental design}
+\subsection{Two domains, two different questions}
+We used the Moroccan Zellige archive \cite{zellige}. We ignored its folder labels and removed near duplicates using a 63-bit perceptual hash with a Hamming distance cutoff of six. We split the 1,533 remaining backgrounds before rendering any examples. The generator adds a semi-transparent dark polyline, two to four pixels wide with twelve segments and an optional branch. Both versions receive the same random quarter-turn.
+
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
 \toprule
-Split & Backgrounds & Images & Use\\\midrule
-Training & 1,074 & 2,148 & Pretraining and labeled subsets\\
-Validation & 230 & 460 & Recipe and threshold selection\\
-Test & 229 & 458 & Held-out simulated marks\\
-Industrial & --- & 50 & 17 cracks and 33 good tiles\\
+Subset & Backgrounds & Original & Marked & Role\\ \midrule
+Training & 1,074 & 1,074 & 1,074 & Fit weights\\
+Validation & 230 & 230 & 230 & Select epoch and cutoff\\
+Simulated test & 229 & 229 & 229 & Evaluate new patterns\\
+Industrial test & --- & 33 good & 17 cracked & Evaluate transfer\\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{tabular*}\tabend
+\captionof{table}{Sample accounting. Industrial examples are independent of the rendering process. The same test sets were examined in earlier exploratory rounds.}
+\clearpage
+\subsection{Nested budgets and shared randomness}
+For each seed (11, 23 and 47) we permute training backgrounds and sample one version per background, balancing classes within consecutive pairs of indices. Prefixes give nested budgets of 32, 128 and 512 images. Both architectures and all initialization strategies use the same prefixes, permutations and downstream augmentation keys. Pretraining can see both versions of every training background without labels. The 460 validation images are additional to the nominal budgets. The simulation supplies their labels automatically. A real workshop would have to pay for them.
 
-Each background supplies one untouched image and one copy with a dark, irregular line. Both share the same split and rotation. We drew the line at 96 pixels and reduced the image to 32 pixels per side. A mark only a few pixels wide may nearly disappear. The industrial test uses the \href{https://huggingface.co/datasets/Voxel51/mvtec-ad}{Voxel51 mirror of MVTec AD} with the original tile labels and no simulated edits.
+\subsection{Architecture comparison}
+ResNet-18 uses the original $7\times7$ stride-two stem, batch normalization, max pooling and four stages of two basic residual blocks with widths 64, 128, 256 and 512. Projection shortcuts handle stage changes. Global average pooling precedes one binary logit. ViT-Tiny/16 uses a stride-16 patch projection, a class token, learned positions and 12 pre-normalized transformer blocks with three attention heads, width 192 and MLP width 768. Its binary head reads the normalized class token. Both heads are learned from scratch.
 
-\sub{2 \quad Control the annotation budget}
-Using seeds 11, 23 and 47, we chose nested, balanced subsets with one labeled version per training background. Pretraining used both versions without labels. The 32, 128 and 512 counts exclude evaluation and curation. They represent simulated access to labels. An actual workshop would also pay to find enough rare positives.
-
-\sub{3 \quad Keep the encoder small and common}
-A shared JAX encoder maps 16 patches to 48-dimensional features and mixes local features with a global mean. Each run used 120 AdamW steps, batch size 32 and learning rate 0.001. We fitted a standardized, regularized logistic probe on each frozen representation. Supervised training and FixMatch instead updated the entire model at each budget. The random control isolates the value of learning features before probing.
-
-\sub{4 \quad Keep the transfer test independent}
-Among pretraining entries we selected the largest mean validation AUROC at 512 labels (\Winner{}, \ChosenValidationauc). We reused that recipe across budgets for the plot. Neither test set chose the recipe or calibrated the threshold. The fixed split and three seeds leave substantial uncertainty.
-\newpage
-\heading{Results by training objective}
-Mean test AUROC at each budget. The remaining performance columns use 512 labels. SD is the sample standard deviation across seeds, AP is average precision, and transfer is industrial AUROC. Time is median pretraining wall time in seconds on CPU.
-
-\begin{center}\small
-\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.12}
-\begin{tabular}{lrrrrrrr}
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
 \toprule
-&\multicolumn{3}{c}{Simulated AUROC}&\multicolumn{2}{c}{Simulated}& Industrial & CPU\\
-\cmidrule(lr){2-4}
-Entry & 32 & 128 & 512 & SD & AP & Transfer & Seconds\\
+Encoder & Parameters & Spatial grid & Width & Readout\\ \midrule
+Earlier hybrid & 1,091,840 & $12\times12$ & 128 & Mean and local evidence\\
+ResNet-18 & 11,176,512 & $3\times3$ & 512 & Global average\\
+ViT-Tiny/16 & 5,493,696 & $6\times6$ & 192 & Class token\\
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Encoder counts exclude task heads. The native $96\times96$ input produces only 36 image tokens for ViT. Upsampling would not recover finer source detail.}
+
+\subsection{Choosing a pretraining target}
+The earlier compact-encoder study compared 25 objectives on this split. After full fine-tuning, a masked color objective led on mean validation AUROC at 512 labels. We carried that objective forward, rather than selecting a different winner independently on each large model. This is a follow-up on a selected recipe. It is not a factorial sweep of all 25 objectives on both architectures.
+
+After flips, gain jitter and channel shifts, partition the image into 36 non-overlapping cells. Map each mean RGB channel to four equal bins, yielding $c_i\in\{0,\ldots,63\}$. A uniform random mask $M$ hides exactly 18 cells with the centered pixel value zero. We minimize
+\[
+\mathcal L_{\rm mask}=-\frac{1}{|M|}\sum_{i\in M}\log p_\theta(c_i\mid x_{\setminus M}).
+\]
+ViT predicts one distribution per patch. Each ResNet spatial feature predicts four distributions aligned to its $2\times2$ group of cells. The target grid and task are shared. The paths to that grid differ. We discard both pretraining heads before adaptation.
+\clearpage
+
+\subsection{Optimization and model selection}
+We pretrain six encoders for 200 epochs each. Every epoch draws 33 batches of 64 from a fresh shuffle of 2,148 training images and drops 36 examples. We select the minimum validation loss across 20 checkpoints using identical validation masks at every check. The masks require no defect labels.
+
+For each seed and budget we fit three binary classifiers for 150 epochs, using batches of 32 and all available labels. \emph{Scratch} starts from the random encoder. \emph{Masked, same LR} starts from the selected pretrained encoder and keeps the scratch learning rate. \emph{Masked, lower LR} starts from those same weights but reduces the peak threefold. We reset the optimizer and use the same initial binary head in all arms. We update every layer, including normalization parameters. Each arm selects the highest validation AUROC at ten-epoch intervals, keeping the earliest tie. No test label enters checkpoint selection.
+
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Setting & ResNet-18 & ViT-Tiny/16 & Updates per run\\ \midrule
+Masked pretraining & $6\times10^{-4}$ & $3\times10^{-4}$ & 6,600\\
+Scratch or matched LR & $6\times10^{-4}$ & $3\times10^{-4}$ & 150 / 600 / 2,400\\
+Lower LR & $2\times10^{-4}$ & $1\times10^{-4}$ & 150 / 600 / 2,400\\
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Peak learning rates. The three downstream update counts correspond to 32, 128 and 512 labeled examples. Equal epochs across budgets give different update counts.}
+
+We use AdamW \cite{adamw} with weight decay 0.05 on weight tensors, unit global gradient clipping and ten warmup epochs followed by cosine decay to 1\% of peak. The JAX implementation uses FP16 convolutions and matrix products with FP32 model weights and optimizer state on a Tesla T4. Data augmentation includes independent horizontal and vertical flips, shared gain in $[0.8,1.2]$ and per-channel offsets in $[-0.1,0.1]$ for centered images. No cropping or pretrained external weights are used.
+
+\subsection{Statistical analysis}
+The primary contrast within each architecture is masked pretraining versus scratch at the same downstream learning rate. Lower-rate fine-tuning is a sensitivity analysis. We weigh seeds equally. For uncertainty in each AUROC difference, we resample 229 test backgrounds with replacement 5,000 times. Each draw carries both versions of a background into all arms and seeds. We report percentile intervals from the resulting distribution of mean paired differences \cite{bootstrap}.
+
+These intervals condition on the trained models, chosen split and reused validation set. They do not account for a new training corpus, earlier method selection or simultaneous testing of multiple contrasts. The seed standard deviations describe optimization and subset variation separately. A target met only on the simulated test would still require independent workshop verification.
+\clearpage
+
+\section{Results}
+\subsection{Learning trajectories and checkpoint selection}
+\plot{1}{learning.pdf}{Learning dynamics across the three seeds. The upper panels show training loss (gray) and fixed-mask validation loss (teal). The lower panels compare downstream validation at 512 labels. Curves are seed means, shaded bands span the observed minimum and maximum, and the dotted line indicates chance ranking.}
+
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrl@{}}
+\toprule
+Encoder & 10 & 50 & 100 & 150 & 200 & Best epoch by seed\\
 \midrule
-\inputtable
+\rows scale_epochs.tex
 \bottomrule
-\end{tabular}
-\end{center}
-\sub{How to read the method names}
-These are small objective-level comparisons. V-JEPA uses a shifted still image. CLIP and ALIGN share one color-tag control. SigLIP scores those same tags pairwise. The 4M variants predict texture or texture plus color. No video, captions or auxiliary sensors were available. DINO variants isolate individual loss terms. Full recipes and links appear in \href{https://github.com/mlnomadpy/devfestmorocco26/blob/master/METHODS.md}{METHODS.md}.
+\end{tabular*}\tabend
+\captionof{table}{Mean validation cross-entropy at selected pretraining epochs. The last column lists the selected epoch for seeds 11, 23 and 47 in that order.}
 
-{\small Zero pretraining seconds means no separate pretraining stage. Adaptation still costs time. First-use compilation affects the timings. Equal step counts do not imply equal FLOPs.}
-\newpage
-\heading{What the numbers can support}
-\sub{Does a mark change the score on the very same tile?}
-The main AUROC compares marks and untouched images across backgrounds. We also compared each added mark against its own original. If $s_i^+$ and $s_i^-$ are their scores, paired accuracy is
+\input{training_findings.tex}
+\clearpage
+
+\subsection{Does pretraining improve ranking?}
+\plot{1}{budgets.pdf}{Simulated test AUROC at each label budget. Error bars show one sample standard deviation across seeds. Small horizontal offsets separate the estimates.}
+
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+& &\multicolumn{3}{c}{Simulated AUROC}&\multicolumn{2}{c}{512 labels}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+Encoder & Initialization & 32 &128 &512 & Sim. AP & Ind. AUROC\\
+\midrule
+\rows scale_results.tex
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Mean test performance. Ind. denotes the industrial transfer set. The same validation-selected weights are applied to both domains. AP is average precision.}
+
+\input{ranking_findings.tex}
+\clearpage
+
+\subsection{Does ranking translate to useful decisions?}
+\plot{1}{operating.pdf}{Low false-alarm region of the simulated ROC curves at 512 labels. Each line is one seed. Dots show the validation-selected thresholds. The shaded upper-left region requires at least 90\% recall and at most 5\% false alarms. Curves are clipped at 25\% false alarms for clarity.}
+
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Simulated (\%)}&\multicolumn{2}{c}{Industrial (\%)}& Simulated\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Encoder & Initialization & Recall & FPR & Recall & FPR & AUROC SD\\
+\midrule
+\rows scale_rates.tex
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Mean decision rates at 512 labels. FPR is the percentage of original or sound images flagged. The final column gives between-seed variation in simulated AUROC.}
+
+\input{operating_findings.tex}
+\clearpage
+\subsection{How sensitive are the differences to the training recipe?}
+\tabstart
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Encoder & Pretrained arm & Labels & $\Delta$ AUROC & Paired 95\% interval\\
+\midrule
+\rows scale_delta.tex
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Pretrained minus scratch on the same simulated test pairs. Positive differences favor pretraining. Each interval is pointwise and conditional on the three fitted models.}
+
+\input{sensitivity.tex}
+
+\section{Compute and annotation costs}
+The retained GPU experiment comprises six pretraining jobs and 54 supervised fits. Together these used 39,600 pretraining updates and 56,700 downstream updates. The largest budget receives 16 times as many supervised steps as the smallest. Step costs vary by backbone. We exclude an interrupted ViT run that was repeated to recover complete logs.
+
+\input{timings.tex}
+
+If a reusable encoder costs $C_p$ to train and serves $K$ comparable deployments, its average pretraining cost per deployment is $C_p/K$. Let $c_\ell$ be the cost of an adjudicated label, and let $\Delta C$ be the extra cost of data collection, quality checks, adaptation and validation. For two qualifying recipes the estimated saving per deployment is
 \[
- P=\frac{1}{229}\sum_{i=1}^{229}
- \left[\mathbf{1}(s_i^+>s_i^-)+\tfrac12\mathbf{1}(s_i^+=s_i^-)\right].
+S(K)=c_\ell (N^*_{\rm scratch}-N^*_{\rm pre})-\Delta C-C_p/K .
 \]
-At 512 labels the selected surrogate reached \RankWin{} and the supervised baseline reached \RankBase{}. The difference was \Diff{}, with a 95\% percentile interval of $[\Low,\High]$. We averaged the contributions of three seeds for each background and resampled 229 backgrounds with replacement 5,000 times using seed 2026. The interval includes zero and does not capture retraining or model-selection uncertainty.
+Only a positive margin before pretraining can yield a finite break-even value of $K$. Reusing a model spreads its cost only if the downstream performance transfers. Parallelizing training across GPUs can shorten elapsed time without lowering total accelerator-hours.
+\clearpage
 
-The model can respond to a mark within a pair while still confusing different designs. A workshop usually sees one piece without a pristine reference. The cross-background score is therefore central to the decision.
+\section{Discussion}
+\subsection{The value of supervision depends on what it contains}
+The earlier experiments changed the type of supervision as well as the encoder. For example, the renderer identifies precisely which pixels it changes. A local detector used that information to predict the changed fraction in each $4\times4$ region and averaged its 16 strongest probabilities. At the same nominal image budget it received more supervision than a model trained on one binary label per image.
 
-\sub{When would pretraining pay?}
-Let $P_0$ be the one-time cost of preparing data and pretraining, $A$ the cost of adapting a model, $S$ the scratch training cost, $c$ the cost per verified label, and $n_p,n_s$ the two label counts at the same quality target. Across $K$ comparable tasks the average costs are
-\[
- C_{\rm reuse}=P_0/K + A + c n_p,\qquad C_{\rm scratch}=S+c n_s.
-\]
-Reuse saves money when $K>P_0/[S-A+c(n_s-n_p)]$ and the denominator is positive. Costs must use the same currency. Our results cannot estimate the label counts required for reliable inspection, so a dirham saving would be speculative.
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Earlier model & Supervision & Sim. AUROC & Recall & FPR & Ind. AUROC\\
+\midrule
+Hybrid & Binary & 0.722 & 17.5 & 3.6 & 0.559\\
+Hybrid & Masked then binary & 0.784 & 26.5 & 4.7 & 0.528\\
+Hybrid & Paired ranking & 0.809 & 30.6 & 3.9 & 0.560\\
+Hybrid & $8\times8$ region masks & 0.758 & 21.5 & 5.2 & 0.505\\
+Local CNN & $4\times4$ region masks & 0.974 & 86.8 & 5.1 & 0.882\\
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Historical controls at 512 images. Recall and false positive rates are simulated percentages. Architectures, information content and schedules differ. The rows do not isolate the effect of a smaller cell size.}
 
-\sub{The next experiment in Fès}
-Capture two angles of each piece, record kiln batch and lighting, and ask two inspectors to distinguish acceptable glaze variation from structural damage. Hold out a later firing. Set the operating target with the workshop before training, then measure expert minutes, false rejects and missed cracks at each budget. Use higher resolution and longer training as explicit ablations.
+The local CNN ranked industrial tiles relatively well, yet its locked cutoff caught only 2, 3 and 2 of the 17 industrial cracks. A high AUROC can coexist with a poor operating point when scores shift between domains. This is consistent with the need to assess models under dataset shift \cite{ovadia}. A separate real calibration set could test a new threshold. Reusing the industrial test labels to fix this result would invalidate the transfer experiment.
 
-\sub{Reproducibility and rights}
-\small The repository contains per-example scores, manifests, label indices and scripts. Kaggle lists ODbL and DbCL. MVTec AD (Bergmann et al., CVPR 2019) is CC BY-NC-SA 4.0. Review \href{https://github.com/mlnomadpy/devfestmorocco26/blob/master/DATA.md}{DATA.md} before downloading. No source photographs are included.
-\input{followup.tex}
-\input{local.tex}
-\input{v2.tex}
+\subsection{Threats to validity}
+\textbf{Construction.} A simulated dark stroke can be easier to distinguish from a motif than a physical crack, and may leave rendering artifacts. Mean color can misrepresent defects that depend on fine texture. Neither the source nor our hash filter identifies individual workshop pieces. Cropped or transformed relatives can survive deduplication.
+
+\textbf{Selection.} The compact screen informed the larger experiment. Both the industrial and simulated test sets have been examined repeatedly. The three seeds vary the training subset and initialization together. We did not search a separate optimal augmentation, regularization or learning-rate schedule for every architecture. These comparisons cannot establish a general ranking of convolutional and transformer models.
+
+\textbf{Generalization.} Only 17 industrial positives and 33 negatives are available. One additional industrial detection moves per-run recall by 5.9 percentage points. Repeating training does not create new test tiles. Balanced case selection also omits the cost of searching for rare faults in production.
+\clearpage
+
+\section{Conclusion}
+\input{conclusion.tex}
+
+\subsection*{A prospective workshop test}
+Collect pieces from several motifs, production days and lighting conditions. Record time spent finding and adjudicating each defect. Assign every view of a physical tile to one partition and reserve later production batches for a blind test. Two craftspeople should independently review ambiguous pieces before resolving disagreements. Evaluate both scratch and pretrained models at the same inspection limits. Report the uncertainty in recall, false alarms and expert time, alongside any calibration or data collection costs.
+
+\subsection*{Data and implementation}
+The \href{https://github.com/mlnomadpy/devfestmorocco26}{benchmark repository} includes the JAX implementations, split manifests, training histories, selected epochs, thresholds and individual test scores. No photographs are redistributed. The Moroccan Zellige archive lists ODbL and DbCL terms. MVTec AD is distributed under CC BY-NC-SA 4.0. This study uses its industrial sample for noncommercial research. Review the \repo{DATA.md}{source terms and acquisition instructions} before downloading. The original benchmarks are preserved in the \repo{report/legacy.pdf}{supplementary report}.
+
+\subsection*{Reproduction guide}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{.34\linewidth}p{.60\linewidth}@{}}
+\toprule
+\textbf{Artifact} & \textbf{Contents}\\ \midrule
+\repo{scale/models.py}{Architecture definitions} & Residual blocks, normalization state, transformer and masked prediction heads.\\
+\repo{scale/train.py}{Training loop} and \repo{scale/matched.py}{control} & Schedules, deterministic subset sampling, augmentation and checkpoint selection.\\
+\repo{results/scale_runs.csv}{Run-level data} & Per-seed metrics, thresholds and training times.\\
+\repo{scale/analyze.py}{Comparative analysis} & Bootstrap intervals, learning curves and result tables.\\
+\repo{tests/test_scale.py}{Verification} & Parameter counts, target masking and reconstruction of results from saved scores.\\
+\repo{V2.md}{Compact benchmark} & Objective-level adaptations, geometry metrics and the compute cap.\\
+\bottomrule
+\end{tabular*}
+\clearpage
+\appendix
+\section{Checkpoint audit}
+\tabstart
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrlrrrrr@{}}
+\toprule
+& & & & \multicolumn{2}{c}{Validation}&\multicolumn{2}{c}{Sim. test}&Industrial\\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Model& Arm & $b$ & Epochs & Best & Last & Mean & SD & Mean\\
+\midrule
+\rows scale_selection.tex
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Selected supervised epochs for seeds 11/23/47 and AUROC across splits. Best is the mean of the three validation maxima, Last is validation at epoch 150. Simulated and industrial scores are evaluated at the selected checkpoints. SD denotes sample standard deviation.}
+
+\subsection*{Reading the audit}
+The difference between the best and last validation columns quantifies the effect of selecting a checkpoint on validation. It is optimistic by construction. Only the separate test columns evaluate selected checkpoints on different images. A low training loss can reflect memorization even when the final validation score changes little.
+
+The pretraining run uses a separate minimum-loss rule. Validation is evaluated every ten epochs on 460 images with a fixed mask per image. During downstream training, the optimizer is initialized independently for every budget. Batch normalization statistics are updated during each ResNet training step and frozen during evaluation. ViT uses per-token layer normalization.
+
+\subsection*{What the budgets count}
+An image count is a convenient experimental unit, but a synthetic label is not an invoice. Pretraining draws include unlabeled versions of backgrounds later selected for supervised training, never validation or test relatives by split identifier. A real collection could incur costs even for those unlabeled views. This is why we provide the full data accounting separately from the test metrics.
+\clearpage
+\input{frozen.tex}\clearpage
+\section{The earlier 25-objective screen}
+The compact encoder used convolutional blocks and attention on a $12\times12$ grid. Each recipe ran for 1,056 updates. The table gives context for the choice of masked color prediction. It does not report 25 separate ResNet and ViT experiments.
+
+\tabstart\setlength{\tabcolsep}{3.2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Cost}&\multicolumn{3}{c}{Frozen}&\multicolumn{4}{c}{Fine-tuned}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(lr){7-10}
+Method & Sec. & Epoch & Cap & Full & $k$-NN & Test & Ind. & TPR & FPR\\
+\midrule
+\rows v2rows.tex
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{Earlier results at 512 images. Seconds estimate 32 epochs from two warm T4 runs. Epoch is the latest saved prefix within six seconds. Cap, Full and $k$-NN are simulated frozen AUROC. Test and Ind. give tuned AUROC. TPR and FPR are simulated percentages.}
+
+\note{The 4M variants use texture or color bins. The CLIP, ALIGN and SigLIP controls use color histograms in place of language. V-JEPA uses a synthetic translation. DINO variants isolate selected objectives. These proxies cannot assess real video, language or multimodal pretraining. Full descriptions and primary sources are in the \repo{METHODS.md}{method index} and \repo{V2.md}{screen protocol}.}
+\clearpage
+\input{references.tex}
 \end{document}
