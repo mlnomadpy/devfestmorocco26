@@ -1,20 +1,37 @@
-At this snapshot, 2 of 150 encoder runs and 18 of 1,350 downstream evaluations passed score reconstruction.
+At this snapshot, 18 of 150 encoder runs and 162 of 1,350 downstream evaluations passed score reconstruction.
 The sweep is in progress. We withhold cross-method rankings and inferential comparisons until all three seeds are available on both backbones.
 \par
-Recorded pretraining time totals 0.11 GPU-hours including compilation and any reclustering. This excludes downstream fitting, setup, serialization and interrupted jobs.
+Recorded pretraining time totals 1.36 GPU-hours including compilation and any reclustering. This excludes downstream fitting, setup, serialization and interrupted jobs.
 \subsection{ResNet-18 at fixed label budgets}
 \tabstart\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrrr@{}}\toprule
 Objective & $n$ & 32 & 128 & 512 & SD & Probe & Recall & FPR & Ind. & Sec.\\\midrule
-\rowcolor{mist}Scratch & 3 & 0.547 & 0.581 & 0.824 & 0.011 & -- & 42.6 & 5.8 & 0.651 & --\\
+\rowcolor{mist}Scratch & 1 & 0.574 & 0.551 & 0.812 & -- & -- & 38.9 & 6.6 & 0.626 & --\\
 MAE & 1 & 0.538 & 0.537 & 0.732 & -- & 0.518 & 27.1 & 4.4 & 0.799 & 157\\
+\rowcolor{mist}BEiT & 1 & 0.561 & 0.607 & 0.874 & -- & 0.605 & 55.0 & 6.6 & 0.904 & 149\\
+I-JEPA & 1 & 0.549 & 0.585 & 0.792 & -- & 0.526 & 43.7 & 7.4 & 0.556 & 185\\
+\rowcolor{mist}SimCLR & 1 & 0.610 & 0.715 & 0.891 & -- & 0.674 & 59.4 & 7.9 & 0.742 & 250\\
+MoCo & 1 & 0.627 & 0.677 & 0.890 & -- & 0.650 & 63.8 & 7.0 & 0.834 & 184\\
+\rowcolor{mist}BYOL & 1 & 0.546 & 0.592 & 0.844 & -- & 0.547 & 41.5 & 6.1 & 0.736 & 316\\
+SimSiam & 1 & 0.532 & 0.592 & 0.893 & -- & 0.553 & 56.8 & 5.2 & 0.731 & 245\\
+\rowcolor{mist}VICReg & 1 & 0.543 & 0.610 & 0.845 & -- & 0.564 & 49.3 & 8.3 & 0.754 & 251\\
+DINO & 1 & 0.524 & 0.550 & 0.728 & -- & 0.524 & 27.9 & 7.0 & 0.668 & 194\\
 \bottomrule\end{tabular*}\tabend
 \captionof{table}{Matched-rate simulated test AUROC at three budgets, averaged over $n$ seeds. Remaining performance columns use 512 labels. SD is across seeds, Probe is frozen AUROC, recall and false positives are percentages, Ind. is industrial AUROC and Sec. is mean pretraining time. Dashes denote unavailable or inapplicable values.}
+\clearpage
 \subsection{ViT-Tiny/16 at fixed label budgets}
 \tabstart\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrrr@{}}\toprule
 Objective & $n$ & 32 & 128 & 512 & SD & Probe & Recall & FPR & Ind. & Sec.\\\midrule
-\rowcolor{mist}Scratch & 3 & 0.510 & 0.545 & 0.604 & 0.033 & -- & 7.4 & 4.1 & 0.523 & --\\
+\rowcolor{mist}Scratch & 1 & 0.519 & 0.537 & 0.573 & -- & -- & 2.2 & 2.2 & 0.510 & --\\
 MAE & 1 & 0.524 & 0.543 & 0.572 & -- & 0.524 & 6.1 & 3.1 & 0.551 & 225\\
+\rowcolor{mist}BEiT & 1 & 0.575 & 0.576 & 0.666 & -- & 0.577 & 14.8 & 6.6 & 0.506 & 224\\
+I-JEPA & 1 & 0.555 & 0.586 & 0.615 & -- & 0.517 & 14.8 & 7.0 & 0.410 & 260\\
+\rowcolor{mist}SimCLR & 1 & 0.519 & 0.511 & 0.604 & -- & 0.533 & 4.4 & 2.2 & 0.469 & 419\\
+MoCo & 1 & 0.517 & 0.543 & 0.590 & -- & 0.530 & 10.5 & 5.7 & 0.529 & 260\\
+\rowcolor{mist}BYOL & 1 & 0.530 & 0.515 & 0.553 & -- & 0.533 & 2.6 & 2.2 & 0.446 & 499\\
+SimSiam & 1 & 0.542 & 0.543 & 0.564 & -- & 0.553 & 9.6 & 6.1 & 0.553 & 418\\
+\rowcolor{mist}VICReg & 1 & 0.525 & 0.511 & 0.591 & -- & 0.533 & 9.2 & 4.8 & 0.586 & 421\\
+DINO & 1 & 0.506 & 0.524 & 0.564 & -- & 0.506 & 5.2 & 3.9 & 0.533 & 258\\
 \bottomrule\end{tabular*}\tabend
 \captionof{table}{Matched-rate simulated test AUROC at three budgets, averaged over $n$ seeds. Remaining performance columns use 512 labels. SD is across seeds, Probe is frozen AUROC, recall and false positives are percentages, Ind. is industrial AUROC and Sec. is mean pretraining time. Dashes denote unavailable or inapplicable values.}

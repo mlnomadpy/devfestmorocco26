@@ -4,7 +4,7 @@
 
 [Protocol and reproduction](MATRIX.md) · [JAX training](matrix/run.py) · [Objectives](matrix/tasks.py) · [Scoring](matrix/analyze.py) · [Run records](results/matrix/)
 
-The extended study targets 150 independently pretrained encoders and 1,350 downstream evaluations. Only folders containing done.json count as completed runs. The strict analysis requires the entire grid. The results below come from the earlier focused experiment.
+Section 7 of the [paper](report/report.pdf) includes the first nine objectives on both backbones with seed 11 (18 encoders and 162 evaluations). None reached the joint inspection target at 512 labels at the matched rate. Treat this as a preliminary comparison. The extended study targets 150 independently pretrained encoders and 1,350 downstream evaluations. Only folders containing done.json count as completed runs. The strict analysis requires the entire grid. The results below come from the earlier focused experiment.
 
 ## ResNet-18 and ViT-Tiny/16 · Does pretraining save labels?
 

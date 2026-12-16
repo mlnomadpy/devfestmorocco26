@@ -35,6 +35,7 @@ def render():
     out.append(r"\par")
     scratch = pd.read_csv("results/scale_runs.csv")
     scratch = scratch[scratch["mode"] == "scratch"]
+    scratch = scratch[scratch.seed.isin(df.seed.unique())]
     n = df.drop_duplicates(["arch", "seed", "method"])
     out.append(
         f"Recorded pretraining time totals {n.pretrain_s.sum() / 3600:.2f} GPU-hours including compilation and any reclustering. This excludes downstream fitting, setup, serialization and interrupted jobs."
@@ -44,7 +45,7 @@ def render():
         if records is None:
             continue
         baseline = scratch[scratch.arch == a].groupby("budget").mean(numeric_only=True)
-        if len(records) > 9 * 5:
+        if a != ARCHS[0] or len(records) > 9 * 14:
             out.append(r"\clearpage")
         out.extend(
             [
@@ -76,7 +77,7 @@ def render():
             )
             seconds = "--" if base else f"{row.pretrain_s:.0f}"
             cells = (
-                [m, "3" if base else str(int(row.runs))]
+                [m, str(scratch.seed.nunique()) if base else str(int(row.runs))]
                 + [f"{d.loc[b].test_auc:.3f}" for b in BUDGETS]
                 + [
                     f"{sd:.3f}" if pd.notna(sd) else "--",
