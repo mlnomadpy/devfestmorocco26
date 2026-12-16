@@ -1,0 +1,56 @@
+\clearpage\normalsize
+\fancyhead[R]{\small JAX \quad FOLLOW-UP}
+\heading{Would more training change the verdict?}
+The pilot gave each method 120 updates. We gave nine compact objectives 6,700 updates each on a Colab T4, across three seeds. We also increased resolution to $96\times96$ and added a spatial convolution. These changes make the second study a stronger test, but prevent us from isolating the effect of training time.
+
+\sub{Can a frozen encoder save expert time?}
+We shuffled 2,148 unlabeled examples per epoch, using 67 batches of 32 for 100 epochs. We froze the last encoder and fit a linear probe at each label budget. Random uses the same architecture with no updates. We ranked the trained recipes by mean validation AUROC at 512 labels.
+\begin{center}
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+&\multicolumn{3}{c}{Simulated test AUROC}&\multicolumn{3}{c}{512 labels}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Encoder & 32 & 128 & 512 & Validation & Industrial & $k$-NN\\
+\midrule
+\inputtablefile ssl.tex
+\bottomrule
+\end{tabular}
+\end{center}
+{\small The 512-label test column shows mean $\pm$ sample standard deviation across seeds. The final column uses a cosine vote of 20 training neighbors on the simulated test. Industrial AUROC uses the same probe without adaptation on 17 cracked and 33 sound MVTec AD tiles.}
+
+\sub{Read the ranking cautiously}
+\input{verdict.tex}
+The industrial sample was reused after the pilot. Choosing a favorite based on that column would turn the external check into another tuning set. Seed variation also excludes uncertainty over new backgrounds, workshops and defect types.
+
+\sub{What did the extra compute buy?}
+The nine recipes required $9\times3\times6{,}700=180{,}900$ optimizer updates. A falling pretraining loss only says the model is getting better at its own target. The economic test is how few labels meet the inspection limits. None of the frozen recipes established savings. The repository includes each loss history, embedding diagnostics and probe scores.
+\clearpage
+\heading{What if we change the examples?}
+Imagine asking the maâlem to compare two different patterns. A dark edge could be part of either design. Now show the same pattern twice, once with an added line. The difference tells us exactly where to look. Can we teach this comparison and still inspect a single tile?
+
+\sub{Keep the label budget fixed}
+We trained a five-block CNN from scratch for 100 epochs. Independent runs use one example per background. Paired runs use both versions of 256 backgrounds. Both see 512 labeled images. For clean and marked logits $s_0,s_1$, we train with
+\[
+ L_{\rm pair}=\tfrac12\big[\mathrm{BCE}(s_0,0)+\mathrm{BCE}(s_1,1)\big]
+ +\log(1+\exp(s_0-s_1)).
+\]
+The extra term penalizes scoring the clean version higher. The model sees one image at inference. Pairing, background diversity and the loss change together.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Training / pixels & Simulated AUROC & Industrial & Recall & False alarms\\
+\midrule
+\inputtablefile cnn.tex
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Three seeds per row. We chose the checkpoint by validation AUROC and the lowest validation threshold allowing at most 5\% false alarms. The two rates above use 229 held-out simulated pairs. The 32-pixel models ran on CPU and the 96-pixel models on the T4.}
+
+\sub{The workshop still has to catch the cracks}
+The paired 96-pixel model ranked simulated marks better than the independent model. Yet it would miss roughly 76 of every 100 marks and flag about six of every 100 sound pieces. It falls short of both workshop targets. Its industrial AUROC was 0.547. A synthetic shortcut could explain the gap.
+
+\sub{Where to spend the next dirham}
+Collect a small blind batch of real workshop pieces across patterns, lighting and production days. Ask the maâlem to adjudicate defects and record inspection time. Hold out entire batches. Price the extra work of obtaining paired examples and count validation labels. Only claim savings once both approaches reach 90\% recall with at most 5\% false alarms on fresh pieces.

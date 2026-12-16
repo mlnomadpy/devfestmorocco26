@@ -6,11 +6,37 @@ import optax
 from jax import lax, nn, random
 
 D = 48
-METHODS = ["AE", "GAN", "DDPM", "MAE", "BEiT", "I-JEPA", "data2vec", "V-JEPA", "SimCLR", "MoCo", "BYOL", "SimSiam", "BarlowTwins", "VICReg", "DeepCluster", "SwAV", "DINO", "iBOT", "DINOv2", "DINOv3", "CLIP", "ALIGN", "SigLIP", "4M", "4M-21"]
+METHODS = [
+    "AE",
+    "GAN",
+    "DDPM",
+    "MAE",
+    "BEiT",
+    "I-JEPA",
+    "data2vec",
+    "V-JEPA",
+    "SimCLR",
+    "MoCo",
+    "BYOL",
+    "SimSiam",
+    "BarlowTwins",
+    "VICReg",
+    "DeepCluster",
+    "SwAV",
+    "DINO",
+    "iBOT",
+    "DINOv2",
+    "DINOv3",
+    "CLIP",
+    "ALIGN",
+    "SigLIP",
+    "4M",
+    "4M-21",
+]
 stop = lax.stop_gradient
 
 
-def init(seed, m):
+def init(seed, m, tokens=16):
     keys = iter(random.split(random.key(seed), 16))
 
     def mat(a, b):
@@ -20,7 +46,7 @@ def init(seed, m):
         embed=mat(192, D),
         local=mat(D, D),
         global_=mat(D, D),
-        pos=mat(16, D) * 0.1,
+        pos=mat(tokens, D) * 0.1,
         proj=mat(D, D),
         pred=mat(D, D),
         head=mat(D, 16),
@@ -30,6 +56,8 @@ def init(seed, m):
         time=mat(1, D),
         cls=mat(D, 2),
     )
+    if tokens == 144:
+        p["spatial"] = mat(9 * D, D).reshape(3, 3, D, D)
     if m == "GAN":
         p.update(gen=mat(32, 96), out=mat(96, 3072))
     return p
@@ -48,6 +76,17 @@ def encode(p, x, mask=None, time=0, avg=False):
     if mask is not None:
         h = j.where(mask[:, :, None], 0.0, h)
     h = h + p["pos"] + time
+    if h.shape[1] == 144:
+        # Add spatial context on the 12 by 12 grid before the global mixer.
+        grid = h.reshape(-1, 12, 12, D)
+        ctx = jax.lax.conv_general_dilated(
+            grid,
+            p["spatial"],
+            (1, 1),
+            "SAME",
+            dimension_numbers=("NHWC", "HWIO", "NHWC"),
+        )
+        h = h + nn.gelu(ctx.reshape(h.shape))
     first = standard(h, -1)
     out = standard(
         h + nn.gelu(first @ p["local"] + first.mean(1, keepdims=True) @ p["global_"]),
@@ -88,21 +127,24 @@ def spread(a):
 
 
 def codes(x):
-    rgb = x.reshape(len(x), 16, 3, 64)
+    rgb = x.reshape(len(x), x.shape[1], 3, 64)
     color = (rgb.mean(-1) > 0).astype(j.int32) @ j.array([4, 2, 1])
     texture = j.clip((rgb.std(-1) * 8).mean(-1).astype(j.int32), 0, 7)
     return color, texture
 
 
 def objective(m, p, teacher, anchor, state, x, key, labels, step, total):
-    """Return loss and auxiliary state. x is a batch of 16 flattened RGB patches."""
+    """Return loss and auxiliary state. x is a batch of flattened RGB patches."""
     akey, bkey, mkey, tkey = random.split(key, 4)
     a, b = augment(x, akey), augment(x, bkey)
     B = len(x)
     ids = j.arange(B)
     mask = random.permutation(
-        mkey, j.broadcast_to(j.arange(16), (B, 16)), axis=1, independent=True
-    ) < (12 if m == "MAE" else 8)
+        mkey,
+        j.broadcast_to(j.arange(x.shape[1]), (B, x.shape[1])),
+        axis=1,
+        independent=True,
+    ) < (x.shape[1] * 3 // 4 if m == "MAE" else x.shape[1] // 2)
 
     def masked(loss):
         return (loss * mask).sum() / mask.sum()

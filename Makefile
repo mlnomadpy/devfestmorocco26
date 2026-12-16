@@ -11,6 +11,7 @@ run:
 	python benchmark.py
 summary:
 	python summarize.py
+	python followup_summary.py
 report: summary
 	cd report && latexmk -pdf -interaction=nonstopmode -halt-on-error report.tex
 test:

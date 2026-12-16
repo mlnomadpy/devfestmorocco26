@@ -1,8 +1,14 @@
 # DevFest Morocco 26 · Zellige benchmark
 
+**[100-epoch follow-up](FOLLOWUP.md)** · [Per-seed metrics](results/followup.csv) · [JAX training code](longer.py)
+
+At 512 labels, a paired CNN reached 0.760 AUROC on simulated marks but only 0.547 on industrial tiles. It caught 24.5% of simulated marks while flagging 5.8% of sound pieces. We found no evidence that a workshop could safely buy fewer labels.
+
+## Original CPU pilot
+
 Can pretraining reduce the number of expert labels needed to flag cracks in handmade tiles? This CPU pilot uses **JAX and Optax**, with no pretrained weights. It compares 25 small pretraining entries with random features, supervised training and FixMatch. Three seeds and three nested label budgets give 252 evaluations per domain.
 
-**[Read the four-page PDF](report/report.pdf)** · [LaTeX](report/report.tex) · [All results](results/summary.csv) · [Methods and papers](METHODS.md) · [Data and licenses](DATA.md)
+**[Read the benchmark PDF](report/report.pdf)** · [LaTeX](report/report.tex) · [CPU pilot results](results/summary.csv) · [Methods and papers](METHODS.md) · [Data and licenses](DATA.md)
 
 ## What we learned
 
@@ -21,7 +27,7 @@ These runs compare training objectives under severe constraints. The 4M variants
 
 ## Reproduce
 
-Use Linux x86-64, Python 3.12, curl and GNU Make. For the PDF install latexmk, pdfLaTeX, Latin Modern and the recommended LaTeX packages. We ran on an AMD EPYC 9V74 CPU with a four-core quota. No GPU or API credentials are required for the published run.
+Use Linux x86-64, Python 3.12, curl and GNU Make. For the PDF install latexmk, pdfLaTeX, Latin Modern and the recommended LaTeX packages. We ran on an AMD EPYC 9V74 CPU with a four-core quota. The original pilot and report rebuild require no GPU or API credentials.
 
 ```bash
 git clone https://github.com/mlnomadpy/devfestmorocco26.git

@@ -33,7 +33,7 @@ def fetch(url, name, sha=None):
     return raw
 
 
-def external():
+def external(size=32):
     meta = json.loads(
         fetch(
             M + "samples.json",
@@ -58,7 +58,7 @@ def external():
         x = np.array(
             Image.open(io.BytesIO(raw))
             .convert("RGB")
-            .resize((32, 32), Image.Resampling.LANCZOS)
+            .resize((size, size), Image.Resampling.LANCZOS)
         )
         return (
             key,
@@ -92,7 +92,7 @@ def crack(im, rng):
     return out
 
 
-def prepare():
+def prepare(size=32):
     raw = fetch(
         Z, "z.zip", "73ecb2235d12accde618a00f4055ae0043b520b9734dba717ffe31be67df84cd"
     )
@@ -132,13 +132,13 @@ def prepare():
             for im in [imgs[i], crack(imgs[i], rng)]:
                 pairs.append(
                     np.rot90(
-                        np.asarray(im.resize((32, 32), Image.Resampling.LANCZOS)), k
+                        np.asarray(im.resize((size, size), Image.Resampling.LANCZOS)), k
                     )
                 )
         arrays[split] = np.stack(pairs)
     print({k: len(v) for k, v in arrays.items()}, flush=True)
-    arrays["external"], arrays["labels"] = external()
-    np.savez(D / "bench.npz", **arrays)
+    arrays["external"], arrays["labels"] = external(size)
+    np.savez(D / ("bench.npz" if size == 32 else f"bench{size}.npz"), **arrays)
 
 
 if __name__ == "__main__":
