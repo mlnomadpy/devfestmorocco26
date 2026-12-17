@@ -1,6 +1,6 @@
 # DevFest Morocco 26 · Zellige benchmark
 
-[Follow-up on crack width, design leakage, augmentation and ViT training time](FIELD.md) · [Workshop capture template](field/capture.csv)
+[Follow-up on crack width, design leakage, augmentation and ViT training time](FIELD.md) · [Workshop capture template](field/capture.csv) · [LaTeX diagrams](diagrams/)
 
 ## Full comparison · 25 objectives × two backbones
 
