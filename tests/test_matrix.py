@@ -20,6 +20,10 @@ class Matrix(unittest.TestCase):
             )
 
     def test_all_pretrain_steps(self):
+        for field in (False, True):
+            self.check_steps(field)
+
+    def check_steps(self, field):
         for a in ARCHS:
             enc, stats = init(a, 11)
             for m in METHODS:
@@ -27,7 +31,7 @@ class Matrix(unittest.TestCase):
                     p = enc, init_heads(a, m, 11)
                     t = p if m in EMA else ()
                     aux = j.zeros((1024, 128)) if m == "MoCo" else j.zeros(64)
-                    opt, epoch = build(a, m)
+                    opt, epoch = build(a, m, field=field)
                     carry = (p, stats, opt.init(p), t, aux, j.array(0, dtype=j.int32))
                     _, losses = jax.eval_shape(
                         epoch,

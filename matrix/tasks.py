@@ -87,13 +87,25 @@ def sinkhorn(logits):
 
 
 def objective(
-    arch, m, w, stats, teacher, anchor, state, images, key, step, total, labels
+    arch,
+    m,
+    w,
+    stats,
+    teacher,
+    anchor,
+    state,
+    images,
+    key,
+    step,
+    total,
+    labels,
+    augment_fn=augment,
 ):
     ka, kb, km, kn = r.split(key, 4)
     n = len(images)
     ids = j.arange(n)
-    a = augment(images, ka)
-    b = augment(images, kb)
+    a = augment_fn(images, ka)
+    b = augment_fn(images, kb)
     mask = masks(m, km, n)
     raw = patches(a)
     hidden = unpatch(j.where(mask[..., None], 0.0, raw))

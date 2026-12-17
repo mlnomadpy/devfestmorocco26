@@ -76,7 +76,7 @@ def external(size=32):
     return np.stack([r[3] for r in records]), np.array([r[2] for r in records])
 
 
-def crack(im, rng):
+def crack(im, rng, *, thin=False):
     # A kinked dark stroke on a 96px canvas, with an occasional side branch.
     out = im.copy()
     draw = ImageDraw.Draw(out, "RGBA")
@@ -85,10 +85,11 @@ def crack(im, rng):
         x, y = points[-1]
         points.append((x + int(rng.integers(-7, 8)), y + int(rng.integers(4, 9))))
     ink = (12, 10, 8, int(rng.integers(145, 245)))
-    draw.line(points, ink, int(rng.integers(2, 5)))
+    width = int(rng.integers(2, 5))
+    draw.line(points, ink, 1 if thin else width)
     if rng.random() < 0.6:
         x, y = points[5]
-        draw.line([(x, y), (x + 9, y + 4), (x + 14, y + 15), (x + 25, y + 18)], ink, 2)
+        draw.line([(x, y), (x + 9, y + 4), (x + 14, y + 15), (x + 25, y + 18)], ink, 1 if thin else 2)
     return out
 
 

@@ -1,0 +1,31 @@
+\section{Which visual cues survive a change of domain?}
+\subsection{A paired width intervention}
+Does the classifier respond to a fracture or to the size of a dark stroke? We held the three masked color ResNet-18 classifiers at 512 labels fixed. These are the archived models from the focused study. For each of 229 held-out patterns, we reused a random path, orientation, branch and opacity on a clean industrial surface from the MVTec training partition. We then reduced the main stroke from 2--4 pixels to one and the branch from two pixels to one at $96\times96$ resolution. For fixed seed-specific thresholds $t_s$, the average effect is
+\[
+  \widehat\Delta = \frac{1}{3n}\sum_{i=1}^n\sum_s
+   \left(\mathbf{1}\{f_s(x_{i,1})\ge t_s\}
+   -\mathbf{1}\{f_s(x_{i,2:4})\ge t_s\}\right).
+\]
+\includegraphics[width=\linewidth]{width.pdf}
+\captionof{figure}{Each line joins two renderings of the same paths on the same surfaces. Unmarked backgrounds triggered alerts on 6.0\% of patterns and 0.6\% of industrial surfaces.}
+
+On patterns the change was $-50.8$ percentage points (95\% paired bootstrap interval $-56.0$ to $-45.7$). On industrial surfaces it was $-72.9$ points ($-77.3$ to $-68.4$). We resampled background pairs 10,000 times after averaging the three model decisions per pair. Intervals condition on these trained models. The result isolates sensitivity to stroke width, including the change in marked area. It cannot identify the physical width of a fracture from a photograph or explain all errors on real tiles.
+
+\subsection{Separating repeated designs from repeated marks}
+We compared perceptual hashes under rotations and reflections. Connecting pairs at Hamming distance at most six yielded 1,398 groups for 1,533 backgrounds. Of these groups, 47 crossed the earlier split. Similar patterns can match by accident. We kept each connected group intact and rebuilt the split with 1,074 training, 230 validation and 229 test backgrounds. We also changed the renderer to vary orientation, taper, local contrast and branching. This changes the task, so absolute scores cannot be compared with the original leaderboard.
+\clearpage
+\subsection{Can changing the view prevent memorization?}
+Starting from random weights, we kept 512 labeled examples and three seeds fixed. The baseline used flips and color jitter. The view intervention adds all eight square symmetries and directional illumination. The redraw intervention samples a new path on each positive presentation. All four ResNet-18 arms ran for 150 epochs. Validation and test retain fixed marks, including for the redraw arms. We selected each checkpoint by validation AUROC and applied its validation threshold unchanged to both test domains.
+
+\includegraphics[width=\linewidth]{field.pdf}
+\captionof{figure}{Dots represent individual training seeds and bars their means. The first four groups use ResNet-18. Both ViT-Tiny/16 schedules use the two interventions together. The dashed line marks chance ranking.}
+
+Fixed marks yielded mean simulated AUROC 0.512. Extra views alone reached 0.515, redrawing alone 0.514 and both 0.518. With both interventions, the model detected 6.3\% of simulated positives and flagged 5.7\% of negatives. A classifier can memorize the association between a particular background and its training label even when its mark changes. This is a possible explanation to test by showing the same training surface with and without a defect.
+
+\subsection{Does the transformer benefit from more updates?}
+\input{field_duration.tex}
+At the longer horizon, mean industrial recall was 9.8\% at a 9.1\% false alarm rate. The higher average industrial ranking still fails both inspection limits.
+
+\subsection{The next unit of evidence is a physical piece}
+The 17 industrial positives and 33 negatives are a small, repeatedly inspected transfer set. Neither set of experiments establishes workshop performance. Capture a random stream before sorting to estimate prevalence, and collect additional rejects separately. Ask two artisans to distinguish structural damage from glaze variation and uncertain cases under opposed lighting. Reserve a later production batch before choosing a threshold. Measure capture time, expert minutes, missed cracks, and review volume at the natural defect rate. The \repo{FIELD.md}{protocol} includes a capture manifest and per-image scores.
+\clearpage

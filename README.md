@@ -1,5 +1,7 @@
 # DevFest Morocco 26 · Zellige benchmark
 
+[Follow-up on crack width, design leakage, augmentation and ViT training time](FIELD.md) · [Workshop capture template](field/capture.csv)
+
 ## Full comparison · 25 objectives × two backbones
 
 [Protocol and reproduction](MATRIX.md) · [JAX training](matrix/run.py) · [Objectives](matrix/tasks.py) · [Scoring](matrix/analyze.py) · [Run records](results/matrix/)

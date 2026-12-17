@@ -1,15 +1,23 @@
 """Matched 96px study. Run python -m scale.train from repository root."""
 
-import argparse, json, time, hashlib
+import argparse
+import hashlib
+import json
+import time
 from pathlib import Path
+
 import jax
-from jax import random as r, numpy as j, lax, nn
-import optax
 import numpy as np
+import optax
+from jax import lax, nn
+from jax import numpy as j
+from jax import random as r
 from sklearn.metrics import roc_auc_score
+
 from benchmark import sample
 from v2.adapt import score
-from .models import ARCHS, init, head, predict, DT
+
+from .models import ARCHS, DT, head, init, predict
 
 SEEDS = (11, 23, 47)
 BUDGETS = (32, 128, 512)
@@ -49,7 +57,7 @@ def mask_input(x, k):
     return hidden.reshape(x.shape), target, mask
 
 
-def build(arch, pre):
+def build(arch, pre, *, rotate=False, redraw=False):
     opt = optax.chain(optax.clip_by_global_norm(1.0), optax.scale_by_adam())
 
     @jax.jit
@@ -58,7 +66,18 @@ def build(arch, pre):
             p, stats, state = carry
             ids, key, rate = batch
             ka, km = r.split(key)
-            x = augment(train[ids], ka)
+            if redraw:
+                from field.augment import sample_images
+
+                source = sample_images(train, ids, r.fold_in(key, 91))
+            else:
+                source = train[ids]
+            if rotate:
+                from field.augment import view
+
+                x = view(source, ka)
+            else:
+                x = augment(source, ka)
             if pre:
                 x, targets, mask = mask_input(x, km)
 
@@ -137,6 +156,8 @@ def fit(arch, seed, mode, budget, start, trainer, data, train, args):
     opt, block, evaluate = trainer
     carry = (params, stats, opt.init(params))
     epochs = PRE_EPOCHS if pre else EPOCHS
+    if getattr(args, "field", False) and arch == "vit_tiny":
+        epochs *= 2
     ids = np.arange(len(train)) if pre else sample(len(train), seed)[:budget]
     size = 64 if pre else 32
     steps = len(ids) // size
@@ -188,22 +209,22 @@ def fit(arch, seed, mode, budget, start, trainer, data, train, args):
         if epoch in (10, 50, 100, 150, 200):
             print(name, epoch, *[round(x, 5) for x in history[-1][1:]], flush=True)
     (encoder, classifier), stats = chosen
-    result = dict(
-        arch=arch,
-        seed=seed,
-        mode=mode,
-        budget=budget,
-        epochs=epochs,
-        updates=total,
-        history=history,
-        selected=selected,
-        params=sum(x.size for x in jax.tree.leaves(encoder)),
-        device=jax.devices()[0].device_kind,
-        jax=jax.__version__,
-        optax=optax.__version__,
-        dtype=str(DT),
-        peak=peak,
-    )
+    result = {
+        "arch": arch,
+        "seed": seed,
+        "mode": mode,
+        "budget": budget,
+        "epochs": epochs,
+        "updates": total,
+        "history": history,
+        "selected": selected,
+        "params": sum(x.size for x in jax.tree.leaves(encoder)),
+        "device": jax.devices()[0].device_kind,
+        "jax": jax.__version__,
+        "optax": optax.__version__,
+        "dtype": str(DT),
+        "peak": peak,
+    }
     if pre:
         result["sha256"] = save(weights, (encoder, stats))
     else:
