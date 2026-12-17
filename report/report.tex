@@ -54,7 +54,7 @@ A workshop in Fès could collect photographs of zellige more quickly than a maâ
 
 Our starting data contain decorative motifs without verified crack annotations. We therefore study a narrower controlled task. Given a previously unseen background, identify whether a synthetic mark was added. We separately test whether the learned scores carry over to photographs of cracked industrial tiles. Neither domain establishes performance on handmade zellige in Fès.
 
-\textbf{Research questions.} Does masked pretraining improve ranking at a fixed label budget? Does that effect persist as we change the backbone and learning rate? Finally, does either model reach an inspection target with fewer labels? We compare matched training runs, examine their validation trajectories and evaluate the locked thresholds on both test domains.
+\textbf{Research questions.} Which pretraining signals improve ranking at a fixed label budget? Does that effect persist as we change the backbone and learning rate? Finally, does either model reach an inspection target with fewer labels? We compare matched training runs, examine their validation trajectories and evaluate the locked thresholds on both test domains.
 
 \note{This is an exploratory research report. The \repo{SCALE.md}{experiment protocol}, \repo{results/scale_runs.csv}{per-run measurements} and \repo{report/legacy.pdf}{earlier benchmark report} accompany the paper.}
 \clearpage
@@ -290,6 +290,7 @@ The \href{https://github.com/mlnomadpy/devfestmorocco26}{benchmark repository} i
 \repo{results/scale_runs.csv}{Run-level data} & Per-seed metrics, thresholds and training times.\\
 \repo{scale/analyze.py}{Comparative analysis} & Bootstrap intervals, learning curves and result tables.\\
 \repo{tests/test_scale.py}{Verification} & Parameter counts, target masking and reconstruction of results from saved scores.\\
+\repo{MATRIX.md}{Full sweep} and \repo{matrix/analyze.py}{audit} & All 25 adaptations, measured timings, seed variation and paired comparisons.\\
 \repo{V2.md}{Compact benchmark} & Objective-level adaptations, geometry metrics and the compute cap.\\
 \bottomrule
 \end{tabular*}

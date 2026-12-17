@@ -4,9 +4,15 @@
 
 [Protocol and reproduction](MATRIX.md) · [JAX training](matrix/run.py) · [Objectives](matrix/tasks.py) · [Scoring](matrix/analyze.py) · [Run records](results/matrix/)
 
-Section 7 of the [paper](report/report.pdf) covers 25 objectives on both backbones with 3 seeds per combination (150 encoders and 1,350 evaluations). At 512 labels, 0 of 50 matched-rate configurations reached both inspection limits on the simulated test set. [Per-run data](results/matrix_runs.csv) · [Means](results/matrix_means.csv) · [Selection and intervals](results/matrix_selection.json). The results below come from the earlier focused experiment.
+Section 7 of the [paper](report/report.pdf) covers 25 objectives on both backbones with 3 seeds per combination (150 encoders and 1,350 evaluations). At 512 labels, 0 of 50 matched-rate configurations reached both inspection limits on the simulated test set. [Per-run data](results/matrix_runs.csv) · [Means](results/matrix_means.csv) · [Selection and intervals](results/matrix_selection.json).
+| Validation choice at 512 labels | Scratch AUROC | Pretrained AUROC | Paired change (95% interval) | Recall | False alarms |
+|---|---:|---:|---:|---:|---:|
+| ResNet-18 · DDPM-style noise prediction | 0.824 | 0.955 | +0.131 [0.113, 0.150] | 83.1% | 6.6% |
+| ViT-Tiny/16 · 4M-21 color and texture proxy | 0.604 | 0.713 | +0.109 [0.085, 0.133] | 27.9% | 8.3% |
 
-## ResNet-18 and ViT-Tiny/16 · Does pretraining save labels?
+At matched rates 18 of 25 objectives beat scratch on ResNet and 12 did on ViT. Spearman rank correlation was 0.076. The selected ResNet improved by only 0.003 and 0.006 at 32 and 128 labels, with both paired intervals crossing zero. **No tested budget establishes an expert-label saving.** These are simulated marks and adapted objectives. Pretraining took 10.74 T4 hours in the retained runs, excluding downstream work and interruptions.
+
+## Earlier focused study · Masked color prediction
 
 **[Read the comparative paper](report/report.pdf)** · [LaTeX](report/report.tex) · [Reproduction guide](SCALE.md) · [JAX code](scale/) · [All runs](results/scale_runs.csv) · [Paired intervals](results/scale_delta.csv)
 

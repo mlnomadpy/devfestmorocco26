@@ -1,5 +1,5 @@
-At this snapshot, 150 of 150 encoder runs and 1,350 of 1,350 downstream evaluations passed score reconstruction.
-Across the 25 mean test rankings at 512 labels, Spearman $\rho$ was 0.08.
+We reconstructed all 1,350 downstream evaluations from the saved scores of 150 encoder runs.
+Across the 25 mean test rankings at 512 labels, Spearman $\rho$ was 0.076.
 ResNet-18 improved on scratch for 18 of 25 objectives. Validation selected DDPM, with an AUROC change of +0.131 [+0.113, +0.150].
 ViT-Tiny/16 improved on scratch for 12 of 25 objectives. Validation selected 4M-21, with an AUROC change of +0.109 [+0.085, +0.133].
 \par
@@ -40,6 +40,9 @@ SigLIP & 3 & 0.554 & 0.629 & 0.848 & 0.023 & 0.552 & 51.1 & 7.1 & 0.755 & 144\\
 \bottomrule\end{tabular*}\tabend
 \captionof{table}{Matched-rate simulated test AUROC at three budgets, averaged over $n$ seeds. Remaining performance columns use 512 labels. SD is across seeds, Probe is frozen AUROC, recall and false positives are percentages, Ind. is industrial AUROC and Sec. is mean pretraining time. Dashes denote unavailable or inapplicable values.}
 Validation selected DDPM. At 512 labels its mean recall was 83.1\% with 6.6\% false alarms. Lowering the peak learning rate gave AUROC 0.865.
+At 32 labels the change against scratch was +0.003 [-0.005, +0.010].
+At 128 labels the change against scratch was +0.006 [-0.006, +0.019].
+At the locked thresholds the same 512-label models caught 33.3\% of industrial cracks on average.
 DDPM did not meet both inspection limits at any tested budget.
 Scratch did not meet both inspection limits at any tested budget.
 \clearpage
@@ -76,5 +79,8 @@ SigLIP & 3 & 0.541 & 0.586 & 0.683 & 0.031 & 0.544 & 18.2 & 6.7 & 0.506 & 218\\
 \bottomrule\end{tabular*}\tabend
 \captionof{table}{Matched-rate simulated test AUROC at three budgets, averaged over $n$ seeds. Remaining performance columns use 512 labels. SD is across seeds, Probe is frozen AUROC, recall and false positives are percentages, Ind. is industrial AUROC and Sec. is mean pretraining time. Dashes denote unavailable or inapplicable values.}
 Validation selected 4M-21. At 512 labels its mean recall was 27.9\% with 8.3\% false alarms. Lowering the peak learning rate gave AUROC 0.751.
+At 32 labels the change against scratch was +0.054 [+0.044, +0.065].
+At 128 labels the change against scratch was +0.080 [+0.062, +0.096].
+At the locked thresholds the same 512-label models caught 0.0\% of industrial cracks on average.
 4M-21 did not meet both inspection limits at any tested budget.
 Scratch did not meet both inspection limits at any tested budget.

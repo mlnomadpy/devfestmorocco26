@@ -18,10 +18,13 @@ def render():
         f"At this snapshot, {count} of 150 encoder runs and {len(df):,} of 1,350 downstream evaluations passed score reconstruction."
     ]
     if complete:
+        out = [
+            "We reconstructed all 1,350 downstream evaluations from the saved scores of 150 encoder runs."
+        ]
         sel = select(avg, scores)
         out.append(
             r"Across the 25 mean test rankings at 512 labels, Spearman $\rho$ was "
-            + f"{sel['spearman']:.2f}."
+            + f"{sel['spearman']:.3f}."
         )
         for a in ARCHS:
             s = sel[a]
@@ -113,6 +116,14 @@ def render():
             row = d.loc[512]
             out.append(
                 f"Validation selected {m}. At 512 labels its mean recall was {100 * row.test_recall:.1f}\\% with {100 * row.test_fpr:.1f}\\% false alarms. Lowering the peak learning rate gave AUROC {records.loc[(m, 'tuned', 512), 'test_auc']:.3f}."
+            )
+            for b in (32, 128):
+                ci = sel[a]["delta"][b]
+                out.append(
+                    f"At {b} labels the change against scratch was {ci['diff']:+.3f} [{ci['low']:+.3f}, {ci['high']:+.3f}]."
+                )
+            out.append(
+                f"At the locked thresholds the same 512-label models caught {100 * row.external_recall:.1f}\\% of industrial cracks on average."
             )
             for name, k in [(m, "pre_budget"), ("Scratch", "scratch_budget")]:
                 val = sel[a][k]
