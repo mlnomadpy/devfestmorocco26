@@ -4,7 +4,7 @@
 
 [Protocol and reproduction](MATRIX.md) · [JAX training](matrix/run.py) · [Objectives](matrix/tasks.py) · [Scoring](matrix/analyze.py) · [Run records](results/matrix/)
 
-Section 7 of the [paper](report/report.pdf) includes the first 17 objectives on both backbones with seed 11 (34 encoders and 306 evaluations). None reached the joint inspection target at 512 labels at the matched rate. Treat this as a preliminary comparison. The extended study targets 150 independently pretrained encoders and 1,350 downstream evaluations. Only folders containing done.json count as completed runs. The strict analysis requires the entire grid. The results below come from the earlier focused experiment.
+Section 7 of the [paper](report/report.pdf) covers 19 objectives on both backbones with 1 seed per combination (38 encoders and 342 evaluations). At 512 labels, 0 of 38 matched-rate configurations reached both inspection limits on the simulated test set. This preliminary snapshot is part of a 150-encoder study with 1,350 planned evaluations. The results below come from the earlier focused experiment.
 
 ## ResNet-18 and ViT-Tiny/16 · Does pretraining save labels?
 

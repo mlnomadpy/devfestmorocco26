@@ -1,9 +1,9 @@
-At this snapshot, 34 of 150 encoder runs and 306 of 1,350 downstream evaluations passed score reconstruction.
+At this snapshot, 38 of 150 encoder runs and 342 of 1,350 downstream evaluations passed score reconstruction.
 The sweep is in progress. We withhold cross-method rankings and inferential comparisons until all three seeds are available on both backbones.
 \par
-Recorded pretraining time totals 2.57 GPU-hours including compilation and any reclustering. This excludes downstream fitting, setup, serialization and interrupted jobs.
+Recorded pretraining time totals 2.96 GPU-hours including compilation and any reclustering. This excludes downstream fitting, setup, serialization and interrupted jobs.
 \plot{1}{matrix_cost.pdf}{Each point represents one objective on one backbone at 512 labels, averaged across its available seeds. Left, pretraining includes compilation. Right, the shaded region requires at least 90\% recall and at most 5\% false alarms. All cutoffs come from validation.}
-At 512 labels, 0 of 34 matched-rate configurations reached both inspection limits on the simulated test set. These results cannot quantify savings on genuine zellige faults.
+At 512 labels, 0 of 38 matched-rate configurations reached both inspection limits on the simulated test set. These results cannot quantify savings on genuine zellige faults.
 \clearpage
 \subsection{ResNet-18 at fixed label budgets}
 \tabstart\footnotesize\setlength{\tabcolsep}{3pt}
@@ -11,10 +11,12 @@ At 512 labels, 0 of 34 matched-rate configurations reached both inspection limit
 Objective & $n$ & 32 & 128 & 512 & SD & Probe & Recall & FPR & Ind. & Sec.\\\midrule
 \rowcolor{mist}Scratch & 1 & 0.574 & 0.551 & 0.812 & -- & -- & 38.9 & 6.6 & 0.626 & --\\
 AE & 1 & 0.555 & 0.550 & 0.764 & -- & 0.545 & 31.4 & 6.6 & 0.697 & 146\\
-\rowcolor{mist}DDPM & 1 & 0.589 & 0.597 & 0.948 & -- & 0.519 & 85.2 & 7.4 & 0.841 & 148\\
-MAE & 1 & 0.538 & 0.537 & 0.732 & -- & 0.518 & 27.1 & 4.4 & 0.799 & 157\\
-\rowcolor{mist}BEiT & 1 & 0.561 & 0.607 & 0.874 & -- & 0.605 & 55.0 & 6.6 & 0.904 & 149\\
-I-JEPA & 1 & 0.549 & 0.585 & 0.792 & -- & 0.526 & 43.7 & 7.4 & 0.556 & 185\\
+\rowcolor{mist}GAN & 1 & 0.543 & 0.551 & 0.871 & -- & 0.563 & 53.3 & 6.6 & 0.768 & 314\\
+DDPM & 1 & 0.589 & 0.597 & 0.948 & -- & 0.519 & 85.2 & 7.4 & 0.841 & 148\\
+\rowcolor{mist}MAE & 1 & 0.538 & 0.537 & 0.732 & -- & 0.518 & 27.1 & 4.4 & 0.799 & 157\\
+BEiT & 1 & 0.561 & 0.607 & 0.874 & -- & 0.605 & 55.0 & 6.6 & 0.904 & 149\\
+\rowcolor{mist}I-JEPA & 1 & 0.549 & 0.585 & 0.792 & -- & 0.526 & 43.7 & 7.4 & 0.556 & 185\\
+data2vec & 1 & 0.565 & 0.560 & 0.914 & -- & 0.542 & 65.9 & 6.6 & 0.854 & 211\\
 \rowcolor{mist}SimCLR & 1 & 0.610 & 0.715 & 0.891 & -- & 0.674 & 59.4 & 7.9 & 0.742 & 250\\
 MoCo & 1 & 0.627 & 0.677 & 0.890 & -- & 0.650 & 63.8 & 7.0 & 0.834 & 184\\
 \rowcolor{mist}BYOL & 1 & 0.546 & 0.592 & 0.844 & -- & 0.547 & 41.5 & 6.1 & 0.736 & 316\\
@@ -36,10 +38,12 @@ DINOv3 & 1 & 0.535 & 0.542 & 0.653 & -- & 0.516 & 13.1 & 7.0 & 0.581 & 369\\
 Objective & $n$ & 32 & 128 & 512 & SD & Probe & Recall & FPR & Ind. & Sec.\\\midrule
 \rowcolor{mist}Scratch & 1 & 0.519 & 0.537 & 0.573 & -- & -- & 2.2 & 2.2 & 0.510 & --\\
 AE & 1 & 0.530 & 0.540 & 0.571 & -- & 0.528 & 9.2 & 7.0 & 0.458 & 221\\
-\rowcolor{mist}DDPM & 1 & 0.510 & 0.546 & 0.551 & -- & 0.583 & 4.8 & 3.5 & 0.519 & 223\\
-MAE & 1 & 0.524 & 0.543 & 0.572 & -- & 0.524 & 6.1 & 3.1 & 0.551 & 225\\
-\rowcolor{mist}BEiT & 1 & 0.575 & 0.576 & 0.666 & -- & 0.577 & 14.8 & 6.6 & 0.506 & 224\\
-I-JEPA & 1 & 0.555 & 0.586 & 0.615 & -- & 0.517 & 14.8 & 7.0 & 0.410 & 260\\
+\rowcolor{mist}GAN & 1 & 0.557 & 0.549 & 0.544 & -- & 0.551 & 9.2 & 6.6 & 0.480 & 557\\
+DDPM & 1 & 0.510 & 0.546 & 0.551 & -- & 0.583 & 4.8 & 3.5 & 0.519 & 223\\
+\rowcolor{mist}MAE & 1 & 0.524 & 0.543 & 0.572 & -- & 0.524 & 6.1 & 3.1 & 0.551 & 225\\
+BEiT & 1 & 0.575 & 0.576 & 0.666 & -- & 0.577 & 14.8 & 6.6 & 0.506 & 224\\
+\rowcolor{mist}I-JEPA & 1 & 0.555 & 0.586 & 0.615 & -- & 0.517 & 14.8 & 7.0 & 0.410 & 260\\
+data2vec & 1 & 0.562 & 0.577 & 0.618 & -- & 0.563 & 5.7 & 3.1 & 0.583 & 297\\
 \rowcolor{mist}SimCLR & 1 & 0.519 & 0.511 & 0.604 & -- & 0.533 & 4.4 & 2.2 & 0.469 & 419\\
 MoCo & 1 & 0.517 & 0.543 & 0.590 & -- & 0.530 & 10.5 & 5.7 & 0.529 & 260\\
 \rowcolor{mist}BYOL & 1 & 0.530 & 0.515 & 0.553 & -- & 0.533 & 2.6 & 2.2 & 0.446 & 499\\
