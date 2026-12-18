@@ -20,7 +20,7 @@ Starting from random weights, we kept 512 labeled examples and three seeds fixed
 \includegraphics[width=\linewidth]{field.pdf}
 \captionof{figure}{Dots represent individual training seeds and bars their means. The first four groups use ResNet-18. Both ViT-Tiny/16 schedules use the two interventions together. The dashed line marks chance ranking.}
 
-Fixed marks yielded mean simulated AUROC 0.512. Extra views alone reached 0.515, redrawing alone 0.514 and both 0.518. With both interventions, the model detected 6.3\% of simulated positives and flagged 5.7\% of negatives. A classifier can memorize the association between a particular background and its training label even when its mark changes. This is a possible explanation to test by showing the same training surface with and without a defect.
+Fixed marks yielded mean simulated AUROC 0.512. Extra views alone reached 0.515, redrawing alone 0.514 and both 0.518. With both interventions, the model detected 6.3\% of simulated positives and flagged 5.7\% of negatives. A classifier can memorize the association between a particular background and its training label even when its mark changes. The next experiment tests this explanation by varying the condition of each surface across epochs.
 
 \subsection{Does the transformer benefit from more updates?}
 \input{field_duration.tex}

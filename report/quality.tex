@@ -1,0 +1,30 @@
+\section{What does a frozen embedding preserve?}
+We extracted pooled features from 150 verified checkpoints and six random initializations. We removed 22 original validation backgrounds whose perceptual groups also appeared in training. This left 208 groups, each with a clean view and its marked counterpart. The downstream rankings still come from the original study. Filtering the diagnostic set cannot repair the historical split.
+
+\subsection{Separating a change in design from a change in condition}
+For unit features $u$ and clean image $x$, compare the response to a mark, $d_m=\|u(x)-u(m(x))\|_2$, with the response to a quarter turn, $d_r=\|u(x)-u(r(x))\|_2$. For centered features $X$ and their rotated counterparts $Y$, linear CKA measures overall geometric agreement \cite{cka}. We also center features before computing the entropy of normalized singular values $p_i=s_i/\sum_j s_j$, adapting RankMe \cite{rankme}.
+\[
+ \mathrm{CKA}=\frac{\|X^\top Y\|_F^2}{\|X^\top X\|_F\|Y^\top Y\|_F},
+ \qquad R=\exp\!\left(-\sum_i p_i\log p_i\right),
+ \qquad P=\frac{(\sum_i s_i^2)^2}{\sum_i s_i^4}.
+\]
+The participation ratio $P$ gives more weight to the largest singular directions. Five-fold cross-validation groups both views of a design. We fit linear ridge with unit penalty and a weighted ten-neighbor classifier \cite{dino} using cosine similarity at temperature 0.07. We center from fitting rows only and normalize each vector.
+
+\plot{.90}{../results/matrix_quality.png}{Each cell compares a validation diagnostic with the original matched-rate test ranking. We average over seeds before ranking methods. Within-pair ordering gives half credit to a tie.}
+
+Rotation CKA correlated with ViT transfer at 512 labels ($\rho=0.71$) but gave little information for ResNet ($-0.04$). Random ResNet features already reached mean CKA 0.99. A model may preserve design across views while missing the detail that matters to the inspector.
+\clearpage
+
+\section{The cost of choosing a representation}
+The previous probe uses 416 validation labels across folds. A workshop with 32 training labels may have little scope for that expense. We therefore restrict the separate diagnostic budget to 32 or 128 labeled images, holding it fixed across objectives. One arm uses one image per design, balanced across conditions. The other acquires clean and marked counterparts on half as many designs.
+
+\subsection{Small validation panels}
+Each of 30 draws uses four balanced folds. Both members of a pair stay in the same fold. We average the out-of-fold weighted neighbor AUROC over three seeds before ranking the 25 objectives. We compare these rankings against the original matched-rate simulated test AUROC. Method selection never uses test examples as neighbors.
+
+\plot{1}{../results/matrix_screen.png}{The vertical bars show variability across overlapping validation draws. They do not quantify uncertainty across independent workshops.}
+
+At 32 training labels, pairing raised the median correlation from 0.13 to 0.41 on ResNet and from 0.14 to 0.38 on ViT. The highest ranked objective on the paired panel landed in the downstream top five on 23 of 30 draws for ResNet and 17 of 30 for ViT. With single views the counts were 11 and 9. Matched views may be more informative per image in this simulation. Collecting a genuine before-and-after fracture pair may be expensive or impossible. No saving in artisan time follows from these counts.
+
+\subsection{Would recalibration alone rescue the original benchmark?}
+For each of the 1,350 score vectors, the simulated test allows 11 false positives among 229 controls and requires at least 207 of 229 marked images. At a fixed score ordering, a detection must strictly exceed the twelfth-highest negative score to respect the false alarm limit. Even selecting this bound with hindsight, the largest feasible detection counts were 182 for ResNet and 83 for ViT. The bound diagnoses the existing scores. All reported inspection decisions retain their original validation thresholds.
+\clearpage

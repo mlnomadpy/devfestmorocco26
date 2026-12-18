@@ -2,6 +2,22 @@
 
 [Follow-up on crack width, design leakage, augmentation and ViT training time](FIELD.md) · [Workshop capture template](field/capture.csv) · [LaTeX diagrams](diagrams/)
 
+## Which embedding is worth fine-tuning?
+
+[Experiment design and math](QUALITY.md) · [Full paper](report/report.pdf) · [Per-encoder diagnostics](results/matrix_quality.csv) · [Small validation panels](results/matrix_screen_summary.csv)
+
+We evaluated all 150 frozen encoders and six random controls. With 32 diagnostic images and 32 downstream training labels, the weighted k-NN screen selected a top-five ResNet objective in 23 of 30 draws with matched pairs and 11 of 30 with single views. For ViT the counts were 17 and 9. The screen uses simulated marks. Real pair acquisition costs are unknown.
+
+![How should we spend 32 validation labels?](results/matrix_screen.png)
+
+## What changes when the same tile appears in both conditions?
+
+In [36 grouped training runs](results/paired_field.csv), alternating clean and marked views raised ResNet AUROC from 0.512 to 0.636 at 512 backgrounds. ViT reached 0.514. Its paired win rate fell from 93.6% to 52.4% after correcting mean brightness. [Controls and interpretation](QUALITY.md) · [Score replay](results/brightness.csv)
+
+![Paired training comparison](results/paired_field.png)
+
+Run `make quality` to reproduce these evaluation summaries from the committed scores and feature statistics. No GPU or raw image download is required for this step.
+
 ## Full comparison · 25 objectives × two backbones
 
 [Protocol and reproduction](MATRIX.md) · [JAX training](matrix/run.py) · [Objectives](matrix/tasks.py) · [Scoring](matrix/analyze.py) · [Run records](results/matrix/)

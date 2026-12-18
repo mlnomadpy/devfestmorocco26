@@ -144,6 +144,14 @@ def restore(path, like):
         return jax.tree.structure(like).unflatten([j.asarray(f[k]) for k in f.files])
 
 
+def epoch_ids(ids, epochs, seed, alternate=False):
+    """Shuffle identical backgrounds in each arm. Flip parity only on odd epochs."""
+    rng = np.random.default_rng(seed)
+    return np.stack(
+        [rng.permutation(ids) ^ (i % 2 if alternate else 0) for i in range(epochs)]
+    )
+
+
 def fit(arch, seed, mode, budget, start, trainer, data, train, args):
     pre = mode == "masked"
     name = f"{arch}-{seed}-{mode}-{budget}"
@@ -171,12 +179,9 @@ def fit(arch, seed, mode, budget, start, trainer, data, train, args):
         peak * 0.02, peak, 10 * steps, total, peak * 0.01
     )
     rates = schedule(j.arange(total))
-    rng = np.random.default_rng(seed)
-    idx = j.asarray(
-        np.stack([rng.permutation(ids)[: steps * size] for _ in range(epochs)]).reshape(
-            -1, size
-        )
-    )
+    alternate = getattr(args, "alternate", False)
+    order = epoch_ids(ids, epochs, seed, alternate)
+    idx = j.asarray(order[:, : steps * size].reshape(-1, size))
     keys = r.split(r.key(seed + (100 if pre else 200)), total)
     best = -np.inf
     history = []
@@ -225,6 +230,12 @@ def fit(arch, seed, mode, budget, start, trainer, data, train, args):
         "dtype": str(DT),
         "peak": peak,
     }
+    if hasattr(args, "alternate"):
+        result.update(
+            alternate=alternate,
+            data_sha256=args.data_sha256,
+            distinct_backgrounds=len(np.unique(ids // 2)),
+        )
     if pre:
         result["sha256"] = save(weights, (encoder, stats))
     else:

@@ -51,24 +51,32 @@ def verify(d, ext):
         )
 
 
-def collect(check=False, partial=False):
+def schedule(arch, field):
+    factor = 2 if field and arch == "vit_tiny" else 1
+    return 200 * factor, 150 * factor
+
+
+def collect(check=False, partial=False, field=False):
+    root = Path("results/field_matrix") if field else ROOT
+    protocol = read(root / "protocol.json") if field and root.exists() else None
     rows = []
     ext = pd.read_csv("results/external.csv").label.values
     scores = {}
     for a in ARCHS:
         for m in METHODS:
             for s in SEEDS:
-                folder = ROOT / f"{a}-{m}-{s}"
+                folder = root / f"{a}-{m}-{s}"
                 if partial and not (folder / "done.json").exists():
                     continue
                 assert read(folder / "done.json") == {"method": m, "seed": s, "arch": a}
                 pre = read(folder / "pre.json")
                 assert (pre["method"], pre["arch"], pre["seed"]) == (m, a, s)
-                assert pre["epochs"] == 200 and pre["updates"] == 6600
+                pre_epochs, epochs = schedule(a, field)
+                assert pre["epochs"] == pre_epochs and pre["updates"] == 33 * pre_epochs
                 trace = np.array(pre["history"])
-                assert trace.shape == (200, 3) and np.isfinite(trace).all()
+                assert trace.shape == (pre_epochs, 3) and np.isfinite(trace).all()
                 assert (np.diff(trace[:, 2]) > 0).all() and (
-                    trace[:, 0] == np.arange(1, 201)
+                    trace[:, 0] == np.arange(1, pre_epochs + 1)
                 ).all()
                 frozen = read(folder / "frozen.json")
                 for stage in STAGES:
@@ -83,9 +91,12 @@ def collect(check=False, partial=False):
                                 stage,
                                 b,
                             )
-                            assert d["epochs"] == 150 and d["updates"] == 150 * b // 32
                             assert (
-                                len(d["history"]) == 15
+                                d["epochs"] == epochs
+                                and d["updates"] == epochs * b // 32
+                            )
+                            assert (
+                                len(d["history"]) == epochs // 10
                                 and np.isfinite(d["history"]).all()
                             )
                             best = max(d["history"], key=lambda x: x[2])
@@ -115,7 +126,22 @@ def collect(check=False, partial=False):
                         rows.append(row)
         for s in SEEDS:
             for b in BUDGETS:
-                d = read(Path(f"results/scale/{a}-{s}-scratch-{b}.json"))
+                source = Path(
+                    "results/paired_field/fixed_label" if field else "results/scale"
+                )
+                f = source / f"{a}-{s}-scratch-{b}.json"
+                if partial and not f.exists():
+                    continue
+                d = read(f)
+                if field:
+                    if (
+                        protocol is not None
+                        and protocol["data_sha256"] != d["data_sha256"]
+                    ):
+                        raise ValueError("Grouped baseline and encoder datasets differ")
+                    assert d["epochs"] == schedule(a, True)[1] and not d["alternate"]
+                    if check:
+                        verify(d, ext)
                 scores[a, "Scratch", s, "matched", b] = np.array(d["scores"][460:918])
     frame = pd.DataFrame(rows)
     if not partial:
@@ -149,9 +175,15 @@ def qualify(d):
     return int(ok.index.min()) if len(ok) else None
 
 
-def select(avg, scores):
+def select(avg, scores, field=False):
     report = {}
-    scratch = pd.read_csv("results/scale_runs.csv")
+    if field:
+        scratch = (
+            pd.read_csv("results/paired_field.csv").query("arm == 'fixed_label'").copy()
+        )
+        scratch["mode"] = "scratch"
+    else:
+        scratch = pd.read_csv("results/scale_runs.csv")
     for a in ARCHS:
         d = avg.loc[a]
         t = d.xs(("matched", 512), level=("stage", "budget"))
@@ -176,18 +208,12 @@ def select(avg, scores):
             "frozen_vs_matched": float(
                 spearmanr(frozen.test_auc, t.test_auc).statistic
             ),
-            "matched_vs_tuned": float(
-                spearmanr(t.test_auc, tuned.test_auc).statistic
-            ),
-            "rank_vs_matched": float(
-                spearmanr(t["rank"], t.test_auc).statistic
-            ),
+            "matched_vs_tuned": float(spearmanr(t.test_auc, tuned.test_auc).statistic),
+            "rank_vs_matched": float(spearmanr(t["rank"], t.test_auc).statistic),
             "rank_vs_frozen": float(
                 spearmanr(frozen["rank"], frozen.test_auc).statistic
             ),
-            "sim_vs_external": float(
-                spearmanr(t.test_auc, t.external_auc).statistic
-            ),
+            "sim_vs_external": float(spearmanr(t.test_auc, t.external_auc).statistic),
         }
     for stage, key in [
         ("matched", "spearman"),
@@ -203,18 +229,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--partial", action="store_true")
+    ap.add_argument("--field", action="store_true")
     a = ap.parse_args()
-    df, scores = collect(check=a.check, partial=a.partial)
+    prefix = "results/field_matrix" if a.field else "results/matrix"
+    df, scores = collect(check=a.check, partial=a.partial, field=a.field)
     if not len(df):
         return
     if a.partial:
         print(df.groupby(["arch", "method"]).seed.nunique().unstack(0).to_string())
         return
     avg = summarize(df)
-    df.to_csv("results/matrix_runs.csv", index=False)
-    avg.to_csv("results/matrix_means.csv")
-    sel = select(avg, scores)
-    Path("results/matrix_selection.json").write_text(json.dumps(sel, indent=2) + "\n")
+    df.to_csv(prefix + "_runs.csv", index=False)
+    avg.to_csv(prefix + "_means.csv")
+    sel = select(avg, scores, field=a.field)
+    Path(prefix + "_selection.json").write_text(json.dumps(sel, indent=2) + "\n")
     print(json.dumps(sel, indent=2))
 
 

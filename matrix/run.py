@@ -218,12 +218,33 @@ def process(
     print("DONE", folder.name, flush=True)
 
 
+def field_manifest(root, source):
+    """Refuse mixed datasets or schedules in resumed grouped sweeps."""
+    spec = {
+        "data_sha256": hashlib.sha256(Path(source).read_bytes()).hexdigest(),
+        "pretrain_epochs": {a: duration(a, True) for a in models.ARCHS},
+        "adapt_epochs": {"resnet18": train.EPOCHS, "vit_tiny": 2 * train.EPOCHS},
+        "redraw": True,
+        "rotate": True,
+    }
+    root.mkdir(exist_ok=True, parents=True)
+    path = root / "protocol.json"
+    if path.exists():
+        if json.loads(path.read_text()) != spec:
+            raise ValueError(f"Grouped benchmark protocol changed in {root}")
+    elif any(root.glob("*/pre.json")):
+        raise ValueError("Existing grouped results lack a protocol manifest")
+    else:
+        dump(path, spec)
+
+
 def run(args):
     field = getattr(args, "field", False)
     if field:
         args.data = "data/field96.npz"
         args.out = Path("results/field_matrix")
         args.weights = Path("data/field_matrix")
+        field_manifest(args.out, args.data)
     data = dict(np.load(args.data))
     images = j.asarray(data["train"])
     args.weights.mkdir(exist_ok=True, parents=True)
@@ -258,12 +279,17 @@ def run(args):
     ]
     assert set(priority) == set(METHODS)
     skipped = set(args.skip.read_text().split()) if args.skip else set()
-    for seed in args.seeds:
-        for m in sorted(args.methods, key=priority.index):
-            for a in args.arch:
+    # Reuse a single compiled training step across consecutive seeds.
+    # Avoid retaining an unbounded cache of 50 executables.
+    for m in sorted(args.methods, key=priority.index):
+        for a in args.arch:
+            trainer = None
+            for seed in args.seeds:
                 folder = args.out / f"{a}-{m}-{seed}"
                 if folder.name in skipped or (folder / "done.json").exists():
                     continue
+                if trainer is None:
+                    trainer = build(a, m, field=field)
                 print("START", folder.name, flush=True)
                 process(
                     a,
@@ -274,7 +300,7 @@ def run(args):
                     images,
                     data,
                     features[a],
-                    build(a, m, field=field),
+                    trainer,
                     ft[a],
                     field=field,
                 )

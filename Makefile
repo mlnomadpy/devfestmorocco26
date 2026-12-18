@@ -26,3 +26,12 @@ test:
 	$(PYTHON) -m unittest discover -s tests -v
 clean:
 	cd report && latexmk -c report.tex legacy.tex && rm -f *.bbl *.synctex.gz
+
+.PHONY: quality
+quality:
+	$(PYTHON) -m matrix.quality --summarize
+	$(PYTHON) -m matrix.screen --summarize
+	$(PYTHON) -m matrix.operating
+	$(PYTHON) -m field.paired_report
+	$(PYTHON) -m field.brightness --summarize
+	$(PYTHON) -m matrix.quality_plot

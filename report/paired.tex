@@ -1,0 +1,20 @@
+\section{Does changing a surface's label help?}
+The previous grouped experiment assigned each background one fixed condition. In a new control, each surface switches between clean and marked at every epoch. Both arms redraw the synthetic stroke on positive views. Within each backbone we match initialization, learning rates, geometric transformations, background order and update count. We cross three seeds with 32, 128 and 512 backgrounds per arm. ResNet-18 runs for 150 epochs and ViT-Tiny/16 for 300. The renderer supplies the changing labels for free, an assumption that cannot be carried over to artisan reviews.
+
+\plot{.83}{../results/paired_field.png}{Each point on a line averages three runs. Small dots show individual seeds. Paired wins count how often a marked view scores above its own clean background, with half credit for ties.}
+
+\subsection{A brightness shortcut}
+Negative mean intensity alone wins every simulated test pair, yet achieves only 0.510 AUROC across grouped designs. For each classifier we therefore darken a clean view to the mean of its marked counterpart (Shade) or restore the marked view to the original clean mean (Restore). Both operations interpolate toward black or white, preserving spatial order while changing contrast slightly. We compare each edited view to its original clean image.
+
+\tabstart
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Backbone & Fixed & Alternating & Recall & FPR & Shade & Restore \\
+\midrule
+ResNet-18 & 0.512 & 0.636 & 13.7\% & 5.5\% & 58.8\% & 88.5\% \\
+ViT-Tiny/16 & 0.500 & 0.514 & 5.4\% & 4.9\% & 91.3\% & 52.4\% \\
+\bottomrule
+\end{tabular*}\tabend
+\captionof{table}{At 512 backgrounds, the first two columns show test AUROC. Remaining columns describe alternating training. Recall and false positive rate use a validation cutoff. Shade and Restore give paired win rates under the two interventions.}
+For ViT, the 93.6\% original paired win rate falls to 52.4\% after brightness restoration. Shading alone wins 91.3\% of pairs. ResNet retains 88.5\% after restoration. The maximum original score discrepancy on replay was 0.00084. These controls point to a brightness shortcut. The models differ in width, spatial processing and parameter count, so we cannot attribute the difference to capacity alone.
+\clearpage
