@@ -3,6 +3,9 @@
 import json
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -41,7 +44,7 @@ def main():
         xlabel="Recall at the original threshold",
     )
     ax.legend(ncol=2, loc="lower center", bbox_to_anchor=(0.5, 0.96))
-    fig.savefig("report/width.pdf")
+    fig.savefig("report/width.pdf", metadata={"CreationDate": None})
     plt.close(fig)
     t = pd.read_csv("results/field_summary.csv")
     fig, ax = plt.subplots(figsize=(6.3, 2.35), layout="constrained")
@@ -80,7 +83,7 @@ def main():
         ),
     )
     ax.legend(ncol=2, loc="lower center", bbox_to_anchor=(0.5, 0.96))
-    fig.savefig("report/field.pdf")
+    fig.savefig("report/field.pdf", metadata={"CreationDate": None})
     plt.close(fig)
 
 

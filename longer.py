@@ -116,7 +116,10 @@ def evaluate(p, train, test, yext, seed):
             softmax(np.take_along_axis(sim, order, 1) / 0.07, 1) * (ids[order] % 2)
         ).sum(1)
         fp, tp, th = roc_curve(yv, pred[:460], drop_intermediate=False)
-        cutoff = th[np.flatnonzero(fp <= 0.05)[-1]]
+        cutoff = float(th[np.flatnonzero(fp <= 0.05)[-1]])
+        if np.isposinf(cutoff):
+            assert np.isfinite(pred).all() and np.max(pred) <= 1.0
+            cutoff = 2.0
         output["budgets"][b] = dict(
             validation=roc_auc_score(yv, pred[:460]),
             test=roc_auc_score(y, s),
@@ -181,7 +184,9 @@ def main(a):
                 jax=jax.__version__,
                 device=str(jax.devices()[0]),
             )
-            path.write_text(json.dumps(res, allow_nan=False))
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(res, allow_nan=False))
+            tmp.replace(path)
             print("Final", m, seed, res["budgets"][512]["test"], flush=True)
     print("FINISHED", flush=True)
 

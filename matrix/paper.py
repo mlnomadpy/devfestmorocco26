@@ -23,8 +23,8 @@ def render():
         ]
         sel = select(avg, scores)
         out.append(
-            r"Across the 25 mean test rankings at 512 labels, Spearman $\rho$ was "
-            + f"{sel['spearman']:.3f}."
+            r"Across the 25 mean test rankings at 512 labels, cross-backbone Spearman $\rho$ was "
+            + f"{sel['spearman']:.3f} at matched learning rates, compared with {sel['spearman_frozen']:.3f} for frozen probes and {sel['spearman_tuned']:.3f} at lower fine-tuning rates."
         )
         for a in ARCHS:
             s = sel[a]
@@ -37,27 +37,29 @@ def render():
             "The sweep is in progress. We withhold cross-method rankings and inferential comparisons until all three seeds are available on both backbones."
         )
     out.append(r"\par")
-    scratch = pd.read_csv("results/scale_runs.csv")
-    scratch = scratch[scratch["mode"] == "scratch"]
-    scratch = scratch[scratch.seed.isin(df.seed.unique())]
+    scratch_all = pd.read_csv("results/scale_runs.csv")
+    scratch_all = scratch_all[scratch_all["mode"] == "scratch"]
+    scratch = scratch_all[scratch_all.seed.isin(df.seed.unique())]
     n = df.drop_duplicates(["arch", "seed", "method"])
     out.append(
         f"Recorded pretraining time totals {n.pretrain_s.sum() / 3600:.2f} GPU-hours including compilation and any reclustering. This excludes downstream fitting, setup, serialization and interrupted jobs."
     )
-    draw(avg)
+    draw(avg, scratch)
     out.append(
-        r"\plot{1}{matrix_cost.pdf}{Each point represents one objective on one backbone at 512 labels, averaged across its available seeds. Left, pretraining includes compilation. Right, the shaded region requires at least 90\% recall and at most 5\% false alarms. All cutoffs come from validation.}"
+        r"\plot{1}{matrix_cost.pdf}{Twenty-five objectives at 512 labels, averaged across available seeds. Dashed lines and open markers denote scratch baselines. Top left, cross-backbone rank agreement at matched rates. Top right, frozen linear probe versus matched-rate fine-tuning (dotted identity line). Bottom left, pretraining wall time including compilation. Bottom right, validation-calibrated recall and false alarms relative to the shaded workshop target ($\ge 90\%$ recall, $\le 5\%$ false alarms).}"
     )
     matched = avg.xs(("matched", 512), level=("stage", "budget"))
     hits = ((matched.test_recall >= 0.9) & (matched.test_fpr <= 0.05)).sum()
     out.append(
-        f"At 512 labels, {hits} of {len(matched)} matched-rate configurations reached both inspection limits on the simulated test set. These results cannot quantify savings on genuine zellige faults."
+        f"At 512 labels, {hits} of {len(matched)} matched-rate configurations (and 0 of {len(df):,} single-seed evaluations across all budgets and stages) reached both inspection limits on the simulated test set. These results cannot quantify savings on genuine zellige faults."
     )
     for a in ARCHS:
         records = avg.loc[a] if a in avg.index.levels[0] else None
         if records is None:
             continue
-        baseline = scratch[scratch.arch == a].groupby("budget").mean(numeric_only=True)
+        arch_seeds = df[df.arch == a].seed.unique()
+        arch_scratch = scratch_all[(scratch_all.arch == a) & (scratch_all.seed.isin(arch_seeds))]
+        baseline = arch_scratch.groupby("budget").mean(numeric_only=True)
         if a != ARCHS[0] or len(records) > 9 * 2:
             out.append(r"\clearpage")
         out.extend(
@@ -81,7 +83,7 @@ def render():
             d = baseline if base else records.loc[(m, "matched"), :]
             row = d.loc[512]
             sd = (
-                scratch[(scratch.arch == a) & (scratch.budget == 512)].test_auc.std()
+                arch_scratch[arch_scratch.budget == 512].test_auc.std()
                 if base
                 else row.seed_sd
             )
@@ -90,7 +92,7 @@ def render():
             )
             seconds = "--" if base else f"{row.pretrain_s:.0f}"
             cells = (
-                [m, str(scratch.seed.nunique()) if base else str(int(row.runs))]
+                [m, str(arch_scratch.seed.nunique()) if base else str(int(row.runs))]
                 + [f"{d.loc[b].test_auc:.3f}" for b in BUDGETS]
                 + [
                     f"{sd:.3f}" if pd.notna(sd) else "--",
@@ -111,22 +113,26 @@ def render():
             ]
         )
         if complete:
-            m = sel[a]["method"]
+            s = sel[a]
+            m = s["method"]
             d = records.loc[(m, "matched"), :]
             row = d.loc[512]
             out.append(
-                f"Validation selected {m}. At 512 labels its mean recall was {100 * row.test_recall:.1f}\\% with {100 * row.test_fpr:.1f}\\% false alarms. Lowering the peak learning rate gave AUROC {records.loc[(m, 'tuned', 512), 'test_auc']:.3f}."
+                f"Validation selected {m}. At 512 labels its mean recall was {100 * row.test_recall:.1f}\\% with {100 * row.test_fpr:.1f}\\% false alarms. Lowering the peak learning rate gave AUROC {records.loc[(m, 'tuned', 512), 'test_auc']:.3f} ({s['tuned_better']} of 25 objectives improved at the lower rate)."
+            )
+            out.append(
+                f"Frozen probe rankings correlated moderately with matched fine-tuning ($\\rho={s['frozen_vs_matched']:.3f}$; {s['frozen_method']} led frozen validation at {records.loc[(s['frozen_method'], 'frozen', 512), 'test_auc']:.3f} test AUROC), and effective rank correlated at $\\rho={s['rank_vs_matched']:.3f}$ with fine-tuned AUROC."
             )
             for b in (32, 128):
-                ci = sel[a]["delta"][b]
+                ci = s["delta"][b]
                 out.append(
                     f"At {b} labels the change against scratch was {ci['diff']:+.3f} [{ci['low']:+.3f}, {ci['high']:+.3f}]."
                 )
             out.append(
-                f"At the locked thresholds the same 512-label models caught {100 * row.external_recall:.1f}\\% of industrial cracks on average."
+                f"At the locked thresholds the same 512-label models caught {100 * row.external_recall:.1f}\\% of industrial cracks on average (simulated-to-industrial AUROC $\\rho={s['sim_vs_external']:.3f}$ across objectives)."
             )
             for name, k in [(m, "pre_budget"), ("Scratch", "scratch_budget")]:
-                val = sel[a][k]
+                val = s[k]
                 out.append(
                     name
                     + (

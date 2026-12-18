@@ -1,11 +1,11 @@
 We reconstructed all 1,350 downstream evaluations from the saved scores of 150 encoder runs.
-Across the 25 mean test rankings at 512 labels, Spearman $\rho$ was 0.076.
+Across the 25 mean test rankings at 512 labels, cross-backbone Spearman $\rho$ was 0.076 at matched learning rates, compared with 0.318 for frozen probes and 0.352 at lower fine-tuning rates.
 ResNet-18 improved on scratch for 18 of 25 objectives. Validation selected DDPM, with an AUROC change of +0.131 [+0.113, +0.150].
 ViT-Tiny/16 improved on scratch for 12 of 25 objectives. Validation selected 4M-21, with an AUROC change of +0.109 [+0.085, +0.133].
 \par
 Recorded pretraining time totals 10.74 GPU-hours including compilation and any reclustering. This excludes downstream fitting, setup, serialization and interrupted jobs.
-\plot{1}{matrix_cost.pdf}{Each point represents one objective on one backbone at 512 labels, averaged across its available seeds. Left, pretraining includes compilation. Right, the shaded region requires at least 90\% recall and at most 5\% false alarms. All cutoffs come from validation.}
-At 512 labels, 0 of 50 matched-rate configurations reached both inspection limits on the simulated test set. These results cannot quantify savings on genuine zellige faults.
+\plot{1}{matrix_cost.pdf}{Twenty-five objectives at 512 labels, averaged across available seeds. Dashed lines and open markers denote scratch baselines. Top left, cross-backbone rank agreement at matched rates. Top right, frozen linear probe versus matched-rate fine-tuning (dotted identity line). Bottom left, pretraining wall time including compilation. Bottom right, validation-calibrated recall and false alarms relative to the shaded workshop target ($\ge 90\%$ recall, $\le 5\%$ false alarms).}
+At 512 labels, 0 of 50 matched-rate configurations (and 0 of 1,350 single-seed evaluations across all budgets and stages) reached both inspection limits on the simulated test set. These results cannot quantify savings on genuine zellige faults.
 \clearpage
 \subsection{ResNet-18 at fixed label budgets}
 \tabstart\footnotesize\setlength{\tabcolsep}{3pt}
@@ -39,10 +39,11 @@ SigLIP & 3 & 0.554 & 0.629 & 0.848 & 0.023 & 0.552 & 51.1 & 7.1 & 0.755 & 144\\
 4M-21 & 3 & 0.578 & 0.735 & 0.916 & 0.014 & 0.672 & 70.7 & 7.6 & 0.891 & 153\\
 \bottomrule\end{tabular*}\tabend
 \captionof{table}{Matched-rate simulated test AUROC at three budgets, averaged over $n$ seeds. Remaining performance columns use 512 labels. SD is across seeds, Probe is frozen AUROC, recall and false positives are percentages, Ind. is industrial AUROC and Sec. is mean pretraining time. Dashes denote unavailable or inapplicable values.}
-Validation selected DDPM. At 512 labels its mean recall was 83.1\% with 6.6\% false alarms. Lowering the peak learning rate gave AUROC 0.865.
+Validation selected DDPM. At 512 labels its mean recall was 83.1\% with 6.6\% false alarms. Lowering the peak learning rate gave AUROC 0.865 (0 of 25 objectives improved at the lower rate).
+Frozen probe rankings correlated moderately with matched fine-tuning ($\rho=0.508$; 4M led frozen validation at 0.722 test AUROC), and effective rank correlated at $\rho=-0.171$ with fine-tuned AUROC.
 At 32 labels the change against scratch was +0.003 [-0.005, +0.010].
 At 128 labels the change against scratch was +0.006 [-0.006, +0.019].
-At the locked thresholds the same 512-label models caught 33.3\% of industrial cracks on average.
+At the locked thresholds the same 512-label models caught 33.3\% of industrial cracks on average (simulated-to-industrial AUROC $\rho=0.857$ across objectives).
 DDPM did not meet both inspection limits at any tested budget.
 Scratch did not meet both inspection limits at any tested budget.
 \clearpage
@@ -78,9 +79,10 @@ SigLIP & 3 & 0.541 & 0.586 & 0.683 & 0.031 & 0.544 & 18.2 & 6.7 & 0.506 & 218\\
 4M-21 & 3 & 0.564 & 0.624 & 0.713 & 0.036 & 0.675 & 27.9 & 8.3 & 0.616 & 227\\
 \bottomrule\end{tabular*}\tabend
 \captionof{table}{Matched-rate simulated test AUROC at three budgets, averaged over $n$ seeds. Remaining performance columns use 512 labels. SD is across seeds, Probe is frozen AUROC, recall and false positives are percentages, Ind. is industrial AUROC and Sec. is mean pretraining time. Dashes denote unavailable or inapplicable values.}
-Validation selected 4M-21. At 512 labels its mean recall was 27.9\% with 8.3\% false alarms. Lowering the peak learning rate gave AUROC 0.751.
+Validation selected 4M-21. At 512 labels its mean recall was 27.9\% with 8.3\% false alarms. Lowering the peak learning rate gave AUROC 0.751 (5 of 25 objectives improved at the lower rate).
+Frozen probe rankings correlated moderately with matched fine-tuning ($\rho=0.441$; 4M-21 led frozen validation at 0.675 test AUROC), and effective rank correlated at $\rho=0.469$ with fine-tuned AUROC.
 At 32 labels the change against scratch was +0.054 [+0.044, +0.065].
 At 128 labels the change against scratch was +0.080 [+0.062, +0.096].
-At the locked thresholds the same 512-label models caught 0.0\% of industrial cracks on average.
+At the locked thresholds the same 512-label models caught 0.0\% of industrial cracks on average (simulated-to-industrial AUROC $\rho=0.318$ across objectives).
 4M-21 did not meet both inspection limits at any tested budget.
 Scratch did not meet both inspection limits at any tested budget.

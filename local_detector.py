@@ -133,6 +133,9 @@ def fit(d, seed, budget, tx, block, out):
         print(seed, budget, history[-1], flush=True)
     fp, _, th = roc_curve(yv, valid, drop_intermediate=False)
     cutoff = float(th[fp <= 0.05][-1])
+    if np.isposinf(cutoff):
+        assert np.isfinite(valid).all() and np.max(valid) <= 1.0
+        cutoff = 2.0
     r = dict(
         seed=seed,
         budget=budget,
@@ -153,7 +156,10 @@ def fit(d, seed, budget, tx, block, out):
             fpr=float((s[y == 0] >= cutoff).mean()),
             scores=s.tolist(),
         )
-    (out / f"{budget}-{seed}.json").write_text(json.dumps(r, allow_nan=False))
+    dest = out / f"{budget}-{seed}.json"
+    tmp = dest.with_suffix(".tmp")
+    tmp.write_text(json.dumps(r, allow_nan=False))
+    tmp.replace(dest)
     print("Finished", budget, seed, r["test"]["auc"], r["external"]["auc"], flush=True)
 
 

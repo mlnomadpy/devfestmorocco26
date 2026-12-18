@@ -144,3 +144,27 @@ class Frozen(unittest.TestCase):
                             self.assertAlmostEqual(
                                 (v[y == 0] >= cut).mean(), item[k]["fpr"]
                             )
+
+    def test_verify_digests(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from scale.train import save
+        from scale.verify import verify
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rec_dir = Path(tmp) / "records"
+            wt_dir = Path(tmp) / "weights"
+            rec_dir.mkdir()
+            wt_dir.mkdir()
+            digest = save(wt_dir / "sample.npz", [np.ones(4, dtype=np.float32)])
+            (rec_dir / "sample.json").write_text(json.dumps({"sha256": digest}))
+            verify(rec_dir, wt_dir, expected=1)
+            with self.assertRaises(ValueError):
+                verify(rec_dir, wt_dir, expected=2)
+            (rec_dir / "sample.json").write_text(json.dumps({"sha256": "0" * 64}))
+            with self.assertRaises(ValueError):
+                verify(rec_dir, wt_dir, expected=1)
+            (wt_dir / "sample.npz").unlink()
+            with self.assertRaises(FileNotFoundError):
+                verify(rec_dir, wt_dir, expected=1)

@@ -151,12 +151,13 @@ def qualify(d):
 
 def select(avg, scores):
     report = {}
+    scratch = pd.read_csv("results/scale_runs.csv")
     for a in ARCHS:
         d = avg.loc[a]
         t = d.xs(("matched", 512), level=("stage", "budget"))
+        tuned = d.xs(("tuned", 512), level=("stage", "budget"))
         m = t.validation.idxmax()
         frozen = d.xs(("frozen", 512), level=("stage", "budget"))
-        scratch = pd.read_csv("results/scale_runs.csv")
         baseline = (
             scratch[(scratch.arch == a) & (scratch["mode"] == "scratch")]
             .groupby("budget")
@@ -168,11 +169,33 @@ def select(avg, scores):
             "pre_budget": qualify(d.loc[m, "matched", :]),
             "scratch_budget": qualify(baseline),
             "frozen_method": frozen.validation.idxmax(),
+            "tuned_method": tuned.validation.idxmax(),
             "positive": int((t.test_auc > baseline.loc[512].test_auc).sum()),
+            "tuned_better": int((tuned.test_auc > t.test_auc).sum()),
             "median": float(t.test_auc.median()),
+            "frozen_vs_matched": float(
+                spearmanr(frozen.test_auc, t.test_auc).statistic
+            ),
+            "matched_vs_tuned": float(
+                spearmanr(t.test_auc, tuned.test_auc).statistic
+            ),
+            "rank_vs_matched": float(
+                spearmanr(t["rank"], t.test_auc).statistic
+            ),
+            "rank_vs_frozen": float(
+                spearmanr(frozen["rank"], frozen.test_auc).statistic
+            ),
+            "sim_vs_external": float(
+                spearmanr(t.test_auc, t.external_auc).statistic
+            ),
         }
-    pivot = avg.xs(("matched", 512), level=("stage", "budget")).test_auc.unstack(0)
-    report["spearman"] = float(spearmanr(pivot.resnet18, pivot.vit_tiny).statistic)
+    for stage, key in [
+        ("matched", "spearman"),
+        ("frozen", "spearman_frozen"),
+        ("tuned", "spearman_tuned"),
+    ]:
+        pivot = avg.xs((stage, 512), level=("stage", "budget")).test_auc.unstack(0)
+        report[key] = float(spearmanr(pivot.resnet18, pivot.vit_tiny).statistic)
     return report
 
 

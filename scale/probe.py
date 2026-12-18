@@ -59,7 +59,9 @@ def main(a):
                     row["results"][b] = score(
                         np.asarray(probe(bank[:b], ids[:b] % 2, x)), d["labels"]
                     )
-                path.write_text(json.dumps(row, allow_nan=False))
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(row, allow_nan=False))
+                tmp.replace(path)
                 print(
                     arch,
                     seed,

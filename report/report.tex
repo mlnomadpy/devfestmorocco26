@@ -6,6 +6,7 @@
 \usepackage[table]{xcolor}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{hyperref}
+\usepackage{bookmark}
 \definecolor{ink}{HTML}{162B40}
 \definecolor{jade}{HTML}{006D62}
 \definecolor{slate}{HTML}{435A6B}
@@ -28,7 +29,8 @@
 \setlength{\emergencystretch}{2em}
 \setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
 \renewcommand{\arraystretch}{1.16}
-\captionsetup{font={small,sf},labelfont={bf,color=jade},labelsep=period,justification=raggedright,singlelinecheck=false,skip=5pt}
+\captionsetup{font={small,sf},labelfont={bf,color=jade},labelsep=period,justification=raggedright,singlelinecheck=false,skip=5pt,hypcap=false}
+\AtBeginDocument{\let\rawcaptionof\captionof\renewcommand{\captionof}[2]{\begingroup\rawcaptionof{#1}{#2}\endgroup}}
 \makeatletter\let\rows\@@input\makeatother
 \newcommand{\plot}[3]{\par\begingroup\centering\includegraphics[width=#1\linewidth]{#2}\par\endgroup\captionof{figure}{#3}}
 \newcommand{\note}[1]{\par{\small\sffamily\color{slate}#1\par}}
@@ -56,7 +58,7 @@ Our starting data contain decorative motifs without verified crack annotations. 
 
 \textbf{Research questions.} Which pretraining signals improve ranking at a fixed label budget? Does that effect persist as we change the backbone and learning rate? Finally, does either model reach an inspection target with fewer labels? We compare matched training runs, examine their validation trajectories and evaluate the locked thresholds on both test domains.
 
-\note{This is an exploratory research report. The \repo{SCALE.md}{experiment protocol}, \repo{results/scale_runs.csv}{per-run measurements} and \repo{report/legacy.pdf}{earlier benchmark report} accompany the paper.}
+\note{This is an exploratory research report. The \repo{MATRIX.md}{full 25-objective sweep}, \repo{results/matrix_runs.csv}{1,350-evaluation dataset}, \repo{SCALE.md}{focused masked-color protocol} and \repo{report/legacy.pdf}{earlier benchmark report} accompany the paper.}
 \clearpage
 
 \section{Related work}
@@ -64,9 +66,9 @@ Our starting data contain decorative motifs without verified crack annotations. 
 Residual connections permit deep convolutional models to learn corrections to an identity path \cite{he}. A vision transformer instead encodes non-overlapping patches with position embeddings and attention \cite{vit}. DeiT showed how carefully chosen training recipes can make this approach competitive at smaller scales \cite{deit}. Our dataset is several orders of magnitude smaller than ImageNet. We compare two established architectures with native-resolution inputs, without distillation, downloaded weights or a teacher trained on external data. The comparison concerns these recipes on this dataset.
 
 \subsection{What pretraining asks an encoder to predict}
-Contrastive learning distinguishes related views from other examples \cite{simclr,moco}. Negative-free objectives predict a target representation or constrain its distribution \cite{byol,vicreg}. DINO uses a teacher distribution across views \cite{dino}. These methods depend on which transformations preserve the downstream signal. An aggressive crop can remove a thin line while leaving the surrounding pattern recognizable.
+Contrastive learning distinguishes related views from other examples \cite{simclr,moco}. Negative-free objectives predict a target representation or constrain its distribution \cite{byol,vicreg}. SwAV and DINO exchange prototype assignments or match a teacher distribution across views \cite{swav,dino}, while CLIP and SigLIP align images with paired descriptions via softmax or pairwise sigmoid objectives \cite{clip,siglip}. These methods depend on which transformations preserve the downstream signal. An aggressive crop can remove a thin line while leaving the surrounding pattern recognizable.
 
-Masked objectives differ in the information the network must recover. MAE predicts pixels \cite{mae}, BEiT predicts discrete visual tokens \cite{beit}, and I-JEPA predicts representations in held-out regions \cite{ijepa}. We use a fixed color vocabulary to test discrete prediction without importing a learned tokenizer. A uniform region may be easy to predict even when the model ignores small defects. This makes the gap between pretraining loss and downstream performance particularly informative.
+Reconstruction and masked objectives differ in the information the network must recover. Denoising diffusion models predict added Gaussian noise across corruption scales \cite{ddpm}, MAE predicts masked pixels \cite{mae}, BEiT predicts discrete visual tokens \cite{beit}, multi-modal masked modeling predicts multiple discrete targets \cite{fourm,fourm21}, and I-JEPA predicts representations in held-out regions \cite{ijepa}. We use fixed color and texture vocabularies to test discrete prediction without importing a learned tokenizer. A uniform region may be easy to predict even when the model ignores small defects, making the gap between pretraining loss and downstream performance informative.
 
 \subsection{Evaluation and inspection}
 Linear probing holds the representation fixed. Fine-tuning measures how well its parameters initialize supervised optimization \cite{kornblith}. Geometric diagnostics such as alignment, uniformity and effective rank characterize different properties of the embedding distribution \cite{wang,rankme}. None specifies a rejection threshold. Our preliminary screen uses both kinds of evaluation before the larger backbone study.

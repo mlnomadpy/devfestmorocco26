@@ -47,13 +47,45 @@ class Matrix(unittest.TestCase):
 
 class Audit(unittest.TestCase):
     def test_published_records(self):
-        from matrix.analyze import ROOT, collect
+        import json
+        from pathlib import Path
+        import pandas as pd
+        from matrix.analyze import ROOT, collect, select, summarize
 
-        data, _ = collect(check=True, partial=True)
-        self.assertEqual(len(data), 9 * len(list(ROOT.glob("*/done.json"))))
+        self.assertEqual(len(list(ROOT.glob("*/done.json"))), 150)
+        data, scores = collect(check=True, partial=False)
+        self.assertEqual(len(data), 1350)
         self.assertFalse(
             data.duplicated(["arch", "method", "seed", "stage", "budget"]).any()
         )
+        committed_runs = pd.read_csv("results/matrix_runs.csv")
+        self.assertEqual(len(committed_runs), 1350)
+        pd.testing.assert_frame_equal(
+            data, committed_runs, check_dtype=False, rtol=1e-12, atol=1e-12
+        )
+        avg = summarize(data)
+        committed_means = pd.read_csv(
+            "results/matrix_means.csv",
+            index_col=["arch", "method", "stage", "budget"],
+        )
+        pd.testing.assert_frame_equal(
+            avg, committed_means, check_dtype=False, rtol=1e-12, atol=1e-12
+        )
+        sel = select(avg, scores)
+        committed_sel = json.loads(Path("results/matrix_selection.json").read_text())
+        self.assertAlmostEqual(sel["spearman"], committed_sel["spearman"], places=12)
+        for arch in ARCHS:
+            self.assertEqual(sel[arch]["method"], committed_sel[arch]["method"])
+            self.assertEqual(
+                sel[arch]["frozen_method"], committed_sel[arch]["frozen_method"]
+            )
+            for b in (32, 128, 512):
+                for k in ("diff", "low", "high"):
+                    self.assertAlmostEqual(
+                        sel[arch]["delta"][b][k],
+                        committed_sel[arch]["delta"][str(b)][k],
+                        places=12,
+                    )
 
     def test_paired_interval(self):
         from matrix.analyze import SEEDS, interval

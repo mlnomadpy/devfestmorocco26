@@ -2,21 +2,27 @@ export JAX_PLATFORMS=cpu
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS=1
-.PHONY: prepare smoke run summary report test
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+.PHONY: prepare smoke run summary report test clean
 prepare:
-	python prepare.py
+	$(PYTHON) prepare.py
 smoke:
-	python benchmark.py --steps 2 --seeds 11 --out data/smoke
+	$(PYTHON) benchmark.py --steps 2 --seeds 11 --out data/smoke
 run:
-	python benchmark.py
+	$(PYTHON) benchmark.py
 summary:
-	python summarize.py
-	python followup_summary.py
-	python -m v2.summarize
-	python -m scale.analyze
-	python -m scale.frozen
-	python -m matrix.paper
+	$(PYTHON) summarize.py
+	$(PYTHON) followup_summary.py
+	$(PYTHON) -m v2.summarize
+	$(PYTHON) -m scale.analyze
+	$(PYTHON) -m scale.frozen
+	$(PYTHON) -m matrix.analyze --check
+	$(PYTHON) -m matrix.paper
+	$(PYTHON) -m field.analyze
+	$(PYTHON) -m field.plot
 report: summary
-	cd report && latexmk -pdf -interaction=nonstopmode -halt-on-error report.tex
+	cd report && latexmk -pdf -interaction=nonstopmode -halt-on-error report.tex legacy.tex
 test:
-	python -m unittest discover -s tests -v
+	$(PYTHON) -m unittest discover -s tests -v
+clean:
+	cd report && latexmk -c report.tex legacy.tex && rm -f *.bbl *.synctex.gz

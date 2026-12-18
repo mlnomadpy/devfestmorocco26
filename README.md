@@ -12,7 +12,7 @@ Section 7 of the [paper](report/report.pdf) covers 25 objectives on both backbon
 | ResNet-18 · DDPM-style noise prediction | 0.824 | 0.955 | +0.131 [0.113, 0.150] | 83.1% | 6.6% |
 | ViT-Tiny/16 · 4M-21 color and texture proxy | 0.604 | 0.713 | +0.109 [0.085, 0.133] | 27.9% | 8.3% |
 
-At matched rates 18 of 25 objectives beat scratch on ResNet and 12 did on ViT. Spearman rank correlation was 0.076. The selected ResNet improved by only 0.003 and 0.006 at 32 and 128 labels, with both paired intervals crossing zero. **No tested budget establishes an expert-label saving.** These are simulated marks and adapted objectives. Pretraining took 10.74 T4 hours in the retained runs, excluding downstream work and interruptions.
+At matched rates 18 of 25 objectives beat scratch on ResNet and 12 did on ViT. Cross-backbone Spearman rank correlation was 0.076 at matched learning rates (compared with 0.318 for frozen probes and 0.352 at lower fine-tuning rates). Frozen probes and effective rank poorly predicted fine-tuned ResNet quality ($\rho=0.508$ and $-0.171$; DDPM rose from 0.550 frozen AUROC and effective rank 6.3 to 0.955 after adaptation, whereas 4M led frozen probes at 0.722). The selected ResNet improved by only 0.003 and 0.006 at 32 and 128 labels, with both paired intervals crossing zero. **No tested budget or single-seed evaluation (0 of 1,350) establishes an expert-label saving.** These are simulated marks and adapted objectives. Pretraining took 10.74 T4 hours in the retained runs, excluding downstream work and interruptions.
 
 ## Earlier focused study · Masked color prediction
 

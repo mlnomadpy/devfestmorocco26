@@ -143,10 +143,10 @@ def learning(data):
         ax = axes[0, i]
         ax.set_title(name)
         h = np.array([data[a, "masked", 0, s]["history"] for s in SEEDS])
-        for j, c in [(1, GRAY), (2, TEAL)]:
+        for j, c, lbl in [(1, GRAY, "Training loss"), (2, TEAL, "Validation loss")]:
             z = h[:, :, j]
             ax.fill_between(h[0, :, 0], z.min(0), z.max(0), color=c, alpha=0.14)
-            ax.plot(h[0, :, 0], z.mean(0), color=c, lw=1.9)
+            ax.plot(h[0, :, 0], z.mean(0), color=c, lw=1.9, label=lbl)
         ax.set_xticks([10, 50, 100, 150, 200])
         ax.set_xlabel("Pretraining epoch")
         format_axis(ax)
@@ -161,12 +161,9 @@ def learning(data):
         ax.set_xlabel("Downstream epoch")
         format_axis(ax)
     axes[0, 0].set_ylabel("Masked cross-entropy")
+    axes[0, 1].legend(frameon=False, loc="upper right", fontsize=8.5)
     axes[1, 0].set_ylabel("Validation AUROC")
-    legend(
-        fig,
-        ["Training / scratch", "Validation / masked, same LR", "Masked, lower LR"],
-        COLORS,
-    )
+    legend(fig, list(MODE.values()), COLORS)
     fig.subplots_adjust(
         left=0.09, right=0.99, top=0.94, bottom=0.17, hspace=0.45, wspace=0.12
     )

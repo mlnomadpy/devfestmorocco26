@@ -127,8 +127,12 @@ def fit(a, d, seed, budget):
     if a.overfit:
         assert tr > 0.98, "Cannot fit 32 examples"
         return
-    fpr, tpr, th = roc_curve(yv, scores(chosen, val), drop_intermediate=False)
-    cutoff = th[np.flatnonzero(fpr <= 0.05)[-1]]
+    val_scores = scores(chosen, val)
+    fpr, tpr, th = roc_curve(yv, val_scores, drop_intermediate=False)
+    cutoff = float(th[np.flatnonzero(fpr <= 0.05)[-1]])
+    if np.isposinf(cutoff):
+        assert np.isfinite(val_scores).all() and np.max(val_scores) <= 1.0
+        cutoff = 2.0
     record = dict(
         size=a.size,
         paired=a.paired,
@@ -137,7 +141,7 @@ def fit(a, d, seed, budget):
         epochs=a.epochs,
         best_epoch=pick,
         validation=best,
-        threshold=float(cutoff),
+        threshold=cutoff,
         history=hist,
         device=str(jax.devices()[0]),
         jax=jax.__version__,
@@ -154,7 +158,10 @@ def fit(a, d, seed, budget):
         )
     path = Path(a.out)
     path.mkdir(exist_ok=True, parents=True)
-    (path / f"cnn-{a.size}-{seed}-{len(ids)}.json").write_text(json.dumps(record))
+    dest = path / f"cnn-{a.size}-{seed}-{len(ids)}.json"
+    tmp = dest.with_suffix(".tmp")
+    tmp.write_text(json.dumps(record, allow_nan=False))
+    tmp.replace(dest)
     print(
         "Final",
         seed,

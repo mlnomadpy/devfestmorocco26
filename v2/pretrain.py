@@ -130,7 +130,8 @@ def run(a):
                         round(time.perf_counter() - start, 2),
                         flush=True,
                     )
-            info.write_text(
+            tmp = info.with_suffix(".tmp")
+            tmp.write_text(
                 json.dumps(
                     dict(
                         method=m,
@@ -145,6 +146,7 @@ def run(a):
                     allow_nan=False,
                 )
             )
+            tmp.replace(info)
     print("PRETRAINED", flush=True)
 
 

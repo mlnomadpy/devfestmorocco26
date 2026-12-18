@@ -87,8 +87,9 @@ def main():
             ("Validation", "val"),
         ]:
             row = agg.loc[(m, 512, domain)]
-            for name in ["auc", "recall", "fpr"]:
-                stats[tag + key + name] = row[name]
+            stats[tag + key + "auc"] = row["auc"]
+            for name in ["recall", "fpr"]:
+                stats[tag + key + name] = f"{100 * row[name]:.1f}\\%"
     print(stats)
 
     def fmt(x):
