@@ -45,7 +45,7 @@
 {\color{jade}\hrule height 1.2pt}
 \vspace{9pt}
 {\fontsize{24}{28}\selectfont\bfseries\raggedright Pretraining and label efficiency for\\simulated defects in Moroccan zellige\par}
-{\sffamily\large\color{slate}A comparative study of ResNet-18, ViT-Tiny/16 and compact encoders\par}
+{\sffamily\large\color{slate}A comparative study of ResNet-18, ViT-Tiny and compact encoders\par}
 \vspace{4pt}
 {\color{line}\hrule}
 \subsection*{Abstract}
@@ -250,6 +250,7 @@ Only a positive margin before pretraining can yield a finite break-even value of
 \input{field.tex}
 \input{paired.tex}
 \input{vit_grid.tex}
+\input{patch.tex}
 \section{Discussion}
 \subsection{The value of supervision depends on what it contains}
 The earlier experiments changed the type of supervision as well as the encoder. For example, the renderer identifies precisely which pixels it changes. A local detector used that information to predict the changed fraction in each $4\times4$ region and averaged its 16 strongest probabilities. At the same nominal image budget it received more supervision than a model trained on one binary label per image.

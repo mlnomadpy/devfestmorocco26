@@ -1,0 +1,48 @@
+\section{Can a detector learn where to look?}
+The preceding study gave the model a label for the entire image. The renderer also tells us which pixels it changed. A workshop would have to pay for this information on real pieces. We ask how much it helps in simulation and whether the same training signal works on other surfaces.
+
+\subsection{A common prediction grid}
+Each $96\times96$ input produces $12\times12$ logits $z_i$. ViT-Tiny/8 uses its 144 spatial tokens at width 192. ResNet-18 concatenates features at strides 8, 16 and 32, repeating coarser cells to align the grids. A shared pointwise head with 64 hidden units and GELU maps each feature vector to one logit. Only the output grids match. The encoders have different receptive fields.
+
+Let $h(t)=\log(1+e^t)$. Pool each map into a scalar $s$. Write $c$ and $m$ for the pooled logits of the clean and marked views. With $P$ and $N$ denoting positive and negative cells in a batch, we use
+\begin{align*}
+s(z)&=\tfrac14\log\left(\tfrac1{144}\sum_i e^{4z_i}\right),\\
+L_{\rm image}&=\tfrac12\,\mathbb E_{\rm pairs}\left[h(c)+h(-m)+h(c-m)\right],\\
+L_{\rm patch}&=\tfrac12\left[\tfrac{1}{|P|}\sum_{i\in P} h(-z_i)+\tfrac1{|N|}\sum_{i\in N}h(z_i)\right],\\
+L&=L_{\rm image}+\lambda L_{\rm patch}.
+\end{align*}
+A positive cell contains a renderer opacity of at least 0.15 somewhere within its $8\times8$ pixels. All clean cells are negative. Separate means prevent abundant clean cells from dominating the objective. The image-only baseline sets $\lambda=0$. All other recipes use $\lambda=2$.
+
+\subsection{Holding the number of updates fixed}
+We ran six recipes on both encoders with three seeds each. All 36 fits start from random weights. Adaptation takes 800 steps of 32 pairs, covering 128 distinct backgrounds 200 times with fresh strokes. The two direct fits differ only in $\lambda$. Four other fits first take 800 steps of synthetic patch supervision, then restart AdamW with the learned weights, head and normalization state.
+
+We compare repeating the same 128 backgrounds with sampling all 1,074 training backgrounds. Two further recipes replace half of each full-pool batch with draws from either 3,670 flower photographs or 230 normal industrial tiles from MVTec AD~\cite{mvtec}. These images receive the same synthetic marks. The latter recipe has prior exposure to the industrial domain. Its training images are disjoint from the evaluation sample. Domain and pool size vary together.
+
+Both views share reflections, right-angle rotations and lighting perturbations. We standardize each channel per view. Peak learning rates are 0.0006 for ResNet and 0.0003 for ViT. We evaluate every 80 adaptation steps, select the highest validation AUROC and freeze a cutoff allowing at most 5\% validation false alarms. The \repo{PATCH.md}{replication guide} gives schedules, source checks and scoring details.
+\clearpage
+
+\subsection{Localization and detection give different answers}
+A localization hit occurs if a highest-scoring cell intersects the target, with fractional credit for ties. We score all positives, including missed detections. A second measure averages precision over the ranked cells at each recall increment within each image, then averages over images. The industrial masks are reduced by box averaging to the same grid and thresholded above zero.
+
+\plot{.99}{../results/patch_figures/study.pdf}{Three seeds per recipe. Dots show individual runs and bars show means. The first two rows use only 800 updates. All others use 1,600. Dashed lines mark chance AUROC and target recall. Dotted lines show a guess tied across the central four cells. The bottom panels use 229 simulated marks and 17 industrial cracks.}
+
+For ResNet, adding patch labels raised simulated hits from 53.9\% to 86.3\% and spatial average precision from 0.359 to 0.681. ViT rose from 13.2\% to 61.1\% and from 0.147 to 0.414. Paired hit gains were 32.5 and 47.9 percentage points, with 95\% intervals of $[28.7,36.2]$ and $[42.8,52.9]$. We resampled design groups 10,000 times, conditioning on the three seeds.
+
+An image-independent center guess hits 34.4\% of simulated marks despite mean mask coverage of only 10.8\%. On the matched clean views, the patch-supervised ResNet and ViT peaks touch the absent mark's location 24.3\% and 31.7\% of the time. The gains therefore exceed what these position and background controls explain.
+\clearpage
+
+\subsection{Should we spend the next training step on a flower?}
+Repeating the 128 backgrounds with fresh marks raised ResNet test AUROC from 0.847 to 0.894. Substituting the full zellige pool raised it further to 0.918. ViT scored 0.632, 0.625 and 0.605 respectively. This separates additional optimization and a schedule restart from access to more designs.
+
+At fixed update count, replacing half the zellige draws with flowers changed AUROC by $+0.001$ on ResNet and $+0.036$ on ViT. The 95\% paired intervals were $[-0.007,0.009]$ and $[0.014,0.059]$. Replacing them with sound industrial tiles changed AUROC by $+0.010$ and $+0.141$, with intervals $[0.001,0.018]$ and $[0.111,0.171]$. These exploratory estimates use 5,000 paired design-group draws. We introduced the industrial and repeat controls after training began. This comparison tests synthetic supervision on other surfaces. It leaves open whether general self-supervised pretraining would benefit from a much larger natural-image collection.
+
+\subsection{What would pass inspection?}
+Both encoders preferred the industrial mixture by mean validation AUROC. ResNet reached 0.928 simulated test AUROC and 71.2\% recall at 4.5\% false alarms. ViT reached 0.745 and 23.4\% recall at 4.8\%. Using only a maximum cell score for ViT raised recall to 24.7\% at 4.9\% false alarms. Averaging the three ResNet scores before calibration raised recall to 76.4\% while false alarms climbed to 6.1\%. That ensemble needs three forward passes.
+
+On the reused industrial sample, ViT localized 96.1\% of cracks yet flagged only 35.3\% at zero observed false alarms. ResNet localized 88.2\% and flagged 86.3\% at 6.1\% false alarms. Spatial average precision favored ResNet (0.825 versus 0.661). A single well-placed peak can coexist with a poor outline or a low image score. Industrial AUROC was high for both (0.957 ViT, 0.944 ResNet). A prospective calibration trial on workshop pieces could test whether this ranking survives a change in surface and lighting.
+
+\subsection{Cost and numerical stability}
+The 36 completed fits took 54.2 measured minutes on one Colab T4, including compilation, validation and scoring. This excludes setup and the failed attempt. ViT seed 47 produced nonfinite validation scores in the tile-only run. We restarted that fit with a finite-gradient check and retained the check for subsequent fits. It skipped adaptation steps 600 and 770 there and step 367 in the repeat control. Both selected checkpoints preceded the skipped steps. Guarding the optimizer can affect numerical trajectories. The three seeds provide limited evidence about stability.
+
+\note{For the next data collection, prioritize sound workshop surfaces and artisan judgments on a random sample alongside suspected faults. Use separate batches for threshold calibration and final evaluation. Neither synthetic masks nor repeated industrial tests can establish a saving in paid annotations.}
+\clearpage

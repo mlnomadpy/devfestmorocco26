@@ -2,6 +2,12 @@
 
 [Follow-up on crack width, design leakage, augmentation and ViT training time](FIELD.md) · [Workshop capture template](field/capture.csv) · [LaTeX diagrams](diagrams/)
 
+## Does it help to show the model where the crack is?
+
+[36 Colab fits and protocol](PATCH.md) · [Per-seed results](results/patch_runs.csv) · [Study plots](results/patch_figures/study.pdf) · [Paper, section 13](report/report.pdf)
+
+Using the simulator's patch masks raised the share of top-scoring cells on the simulated mark from 54% to 86% for ResNet-18 and from 13% to 61% for ViT-Tiny/8. Both models favored a mixture of zellige and sound industrial tiles on validation. ResNet caught 71.2% of held-out simulated marks at 4.5% false alarms, short of the 90% recall target. Run `make patch-report` to check the saved predictions.
+
 ## Does a wider transformer help?
 
 [12 Colab runs and protocol](VIT_GRID.md) · [Training curves](results/vit_figures/curves.pdf) · [Paper, section 12](report/report.pdf)

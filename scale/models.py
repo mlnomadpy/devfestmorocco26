@@ -87,7 +87,7 @@ def dense(x, p):
     return (x.astype(DT) @ w.astype(DT)).astype(j.float32) + b
 
 
-def resnet(p, state, x, train):
+def resnet(p, state, x, train, *, pyramid=False):
     stats = iter(state)
     updates = []
 
@@ -109,11 +109,16 @@ def resnet(p, state, x, train):
     h = lax.reduce_window(
         h, -j.inf, lax.max, (1, 3, 3, 1), (1, 2, 2, 1), ((0, 0), (1, 1), (1, 1), (0, 0))
     )
-    for a, b, projection in blocks:
+    taps = []
+    for i, (a, b, projection) in enumerate(blocks):
         u = nn.relu(layer(h, a, 2 if projection else 1))
         u = layer(u, b)
         skip = layer(h, projection, 2) if projection else h
         h = nn.relu(u + skip)
+        if pyramid and i in (3, 5, 7):
+            taps.append(h)
+    if pyramid:
+        return tuple(taps), h.mean((1, 2)), tuple(updates) if train else state
     return h, h.mean((1, 2)), tuple(updates) if train else state
 
 

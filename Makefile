@@ -40,3 +40,8 @@ quality:
 vit-report:
 	$(PYTHON) -m field.grid_report
 	$(PYTHON) -m field.grid_plot
+
+.PHONY: patch-report
+patch-report:
+	$(PYTHON) -m field.patch_report
+	$(PYTHON) -m field.patch_plot
