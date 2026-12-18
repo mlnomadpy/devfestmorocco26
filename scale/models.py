@@ -1,8 +1,8 @@
 """ImageNet-stem ResNet-18 and ViT-Tiny/16 for native 96px inputs."""
 
-import numpy as np
 import jax
 import jax.numpy as j
+import numpy as np
 from jax import lax, nn
 
 ARCHS = ("resnet18", "vit_tiny")
@@ -13,7 +13,7 @@ DT = (
 )
 
 
-def init(arch, seed):
+def init(arch, seed, *, width=192, patch=16):
     rng = np.random.default_rng(seed)
 
     def weight(shape, sd):
@@ -42,26 +42,33 @@ def init(arch, seed):
     if arch != "vit_tiny":
         raise ValueError(arch)
 
+    if width <= 0 or width % 3 or patch <= 0 or 96 % patch:
+        raise ValueError("Need three equal heads and patches that tile 96 pixels")
+    count = (96 // patch) ** 2 + 1
+
     def dense(c, d):
         return weight((12, c, d), 0.02), j.zeros((12, d))
 
     def ln():
-        return j.ones((12, 192)), j.zeros((12, 192))
+        return j.ones((12, width)), j.zeros((12, width))
 
-    p = dict(
-        stem=(weight((16, 16, 3, 192), 1 / np.sqrt(768)), j.zeros(192)),
-        cls=weight((1, 1, 192), 0.02),
-        pos=weight((1, 37, 192), 0.02),
-        blocks=(
-            ln(),
-            dense(192, 576),
-            dense(192, 192),
-            ln(),
-            dense(192, 768),
-            dense(768, 192),
+    p = {
+        "stem": (
+            weight((patch, patch, 3, width), 1 / np.sqrt(3 * patch**2)),
+            j.zeros(width),
         ),
-        last=affine(192),
-    )
+        "cls": weight((1, 1, width), 0.02),
+        "pos": weight((1, count, width), 0.02),
+        "blocks": (
+            ln(),
+            dense(width, 3 * width),
+            dense(width, width),
+            ln(),
+            dense(width, 4 * width),
+            dense(4 * width, width),
+        ),
+        "last": affine(width),
+    }
     return p, ()
 
 
@@ -119,22 +126,25 @@ def ln(x, p):
 
 def vit(p, state, x, train):
     w, b = p["stem"]
-    h = conv(x, w, 16, "VALID").reshape(-1, 36, 192) + b
-    h = j.concatenate([j.broadcast_to(p["cls"], (len(h), 1, 192)), h], 1) + p["pos"]
+    patch, width = w.shape[0], w.shape[-1]
+    side = 96 // patch
+    tokens = side**2 + 1
+    h = conv(x, w, patch, "VALID").reshape(-1, tokens - 1, width) + b
+    h = j.concatenate([j.broadcast_to(p["cls"], (len(h), 1, width)), h], 1) + p["pos"]
 
     def block(x, w):
         n1, qkv, out, n2, f1, f2 = w
         q, k, v = j.split(dense(ln(x, n1), qkv), 3, axis=-1)
         a = nn.dot_product_attention(
-            *(t.reshape(-1, 37, 3, 64).astype(DT) for t in (q, k, v))
+            *(t.reshape(-1, tokens, 3, width // 3).astype(DT) for t in (q, k, v))
         )
-        x = x + dense(a.reshape(-1, 37, 192), out)
+        x = x + dense(a.reshape(-1, tokens, width), out)
         x = x + dense(nn.gelu(dense(ln(x, n2), f1), approximate=False), f2)
         return x, None
 
     h, _ = lax.scan(block, h, p["blocks"])
     h = ln(h, p["last"])
-    return h[:, 1:].reshape(-1, 6, 6, 192), h[:, 0], state
+    return h[:, 1:].reshape(-1, side, side, width), h[:, 0], state
 
 
 def encoder(arch):

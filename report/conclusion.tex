@@ -1,3 +1,5 @@
 At 512 labels, 18 of 25 objectives improved mean simulated AUROC over scratch on ResNet-18 and 12 did so on ViT-Tiny/16. The order changed substantially across backbones. Denoising was particularly useful for ResNet after full adaptation. A frozen linear probe on the same representation reached only 0.550 AUROC. ViT benefited most by our validation rule from predicting both texture and color.
 
+In a separate brightness-controlled study, changing from 16-pixel to 8-pixel patches improved average ranking at both transformer widths. Doubling encoder size gave no average gain. The selected model still missed most simulated marks.
+
 None of the 1,350 downstream evaluations met both inspection limits. For the selected ResNet recipe, ranking gains at 32 and 128 labels were small and uncertain. At 512 labels, it still missed about 39 of 229 simulated marks on average. We cannot price a saving in expert time without two qualifying label budgets and a prospective test on genuine defects.

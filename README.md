@@ -2,6 +2,12 @@
 
 [Follow-up on crack width, design leakage, augmentation and ViT training time](FIELD.md) · [Workshop capture template](field/capture.csv) · [LaTeX diagrams](diagrams/)
 
+## Does a wider transformer help?
+
+[12 Colab runs and protocol](VIT_GRID.md) · [Training curves](results/vit_figures/curves.pdf) · [Paper, section 12](report/report.pdf)
+
+Shrinking patches from 16 to 8 pixels improved average simulated test AUROC at both widths. Doubling the parameter count did not improve average ranking. The validation-selected ViT reached 0.648 AUROC after brightness normalization, but recall was only 22.4% at 5.2% false alarms. Run `make vit-report` to audit the saved scores and reproduce these charts.
+
 ## Which embedding is worth fine-tuning?
 
 [Experiment design and math](QUALITY.md) · [Full paper](report/report.pdf) · [Per-encoder diagnostics](results/matrix_quality.csv) · [Small validation panels](results/matrix_screen_summary.csv)

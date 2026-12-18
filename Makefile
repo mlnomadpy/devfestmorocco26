@@ -35,3 +35,8 @@ quality:
 	$(PYTHON) -m field.paired_report
 	$(PYTHON) -m field.brightness --summarize
 	$(PYTHON) -m matrix.quality_plot
+
+.PHONY: vit-report
+vit-report:
+	$(PYTHON) -m field.grid_report
+	$(PYTHON) -m field.grid_plot

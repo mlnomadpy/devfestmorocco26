@@ -1,0 +1,35 @@
+\section{Capacity or spatial resolution?}
+The original ViT-Tiny/16 has 5.49 million encoder parameters compared with 11.18 million for ResNet-18. At $96\times96$ resolution it represents an image with just 36 spatial tokens. We crossed widths 192 and 276 with patch sides 16 and 8. Width 276 yields 11.24 and 11.11 million encoder parameters, respectively. All variants use 12 blocks, three attention heads and random initialization. We varied the number of parameters and spatial resolution independently within the ViT family.
+
+\subsection{Controlling the brightness shortcut}
+For each channel $c$, we transform each view after augmentation as
+\[
+ z_c(x)=\frac{x_c-\mu_c(x)}{\max(\sigma_c(x),10^{-5})}.
+\]
+Here $\mu_c$ and $\sigma_c$ are spatial statistics of that view. The same procedure applies at inference. The largest absolute residual mean across stored grouped images was below $10^{-6}$. When rounded to four decimals, mean intensity alone yields AUROC 0.500. This check only covers global brightness.
+
+Within each seed, all four models see the same 512 training backgrounds. A batch contains 64 clean and freshly marked pairs. Each pair shares orientation and lighting jitter. For clean and marked logits $c$ and $m$ we optimize
+\[
+ \mathcal L=\tfrac12\left[\log(1+e^c)+\log(1+e^{-m})\right]
+ +\tfrac12\log(1+e^{c-m}).
+\]
+The last term rewards scoring the mark above its own background. Because we changed preprocessing, loss and batching together, comparisons against the earlier study cannot isolate the effect of normalization alone.
+
+\plot{.95}{../results/vit_figures/comparison.pdf}{Dots represent three seeds per setting and lines show means. At width 192, the finer grid took 8.4 minutes per run versus 2.2 on the T4. Across 12 runs, training, compilation, evaluation and replay took 77.7 measured minutes.}
+
+\subsection{Which choice improved ranking?}
+Mean simulated test AUROC moved from 0.566 to 0.648 at width 192 and from 0.542 to 0.635 at width 276 when we halved patch size. Paired differences were $+0.083$ and $+0.093$. The respective 95\% intervals were $[0.061,0.104]$ and $[0.064,0.122]$ from 5,000 resamples of test design groups, conditional on the three seeds. At patch size 8 the width difference was $-0.014$ with interval $[-0.034,0.007]$. These exploratory comparisons do not establish a general advantage for smaller models.
+\clearpage
+
+\subsection{Training duration and seed variation}
+We used AdamW at peak rate 0.0003 with 120 warmup updates and cosine decay to update 2,400. One nominal epoch means 512 image presentations, or four updates. Two epochs cover all 512 backgrounds in both conditions. We checked validation AUROC every 20 epochs and stopped at 600 epochs or after 120 epochs without improvement once at least 400 epochs had elapsed. The earliest maximum supplied each checkpoint.
+
+\plot{.96}{../results/vit_figures/curves.pdf}{Validation trajectories across the four settings. Dots denote selected checkpoints. The dashed reference is chance ranking. Some runs improved late, so a short common schedule could conceal variation.}
+
+The validation-selected configuration was width 192 with 8-pixel patches. It selected epochs 440, 580 and 480. Test AUROC was 0.688, 0.556 and 0.701 (mean 0.648, sample standard deviation 0.080). The smaller patches improved mean ranking at both widths, but the advantage did not appear in every seed.
+
+\subsection{What would an inspector see?}
+For this configuration the shading-only intervention yielded AUROC 0.500 across designs and a 49.1\% paired win rate. Restoring the original brightness of marked tiles retained AUROC 0.648. The mean absolute score change was about 0.00004 for shading alone and 0.144 for the simulated mark. This is evidence against reliance on the tested global intensity cue. It does not exclude local rendering artifacts.
+
+At the validation-calibrated cutoffs, the chosen setting reached 22.4\% simulated recall at 5.2\% false alarms. On 17 industrial cracks and 33 sound tiles, it reached 35.3\% recall at 11.1\% false alarms. The industrial data were reused. No arm met both inspection limits. This study fixes the number of training backgrounds, so it cannot identify a minimum paid label count. See the \repo{VIT_GRID.md}{protocol and results} for per-seed records and controls.
+\clearpage
