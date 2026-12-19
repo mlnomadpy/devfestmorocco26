@@ -2,6 +2,14 @@
 
 [Follow-up on crack width, design leakage, augmentation and ViT training time](FIELD.md) · [Workshop capture template](field/capture.csv) · [LaTeX diagrams](diagrams/)
 
+## Which detail is worth paying for?
+
+[Resolution and surface study](SURFACES.md) · [36 runs](results/surface_runs.csv) · [Transfer audit](results/transfer_summary.csv) · [Paper, section 14](report/report.pdf) · [Workshop sheet](report/capture.pdf)
+
+Keeping the same 24 × 24 grid and increasing source detail from 96 to 192 pixels raised simulated AUROC from 0.791 to 0.971 on ResNet-18 and 0.753 to 0.902 on ViT-Tiny. Both missed the combined inspection target. In a separate magnetic tile test, the selected seed-11 models each detected just one of 18 cracks. No verified workshop savings can be claimed. Run `make surface-report` to reproduce the comparisons from archived scores.
+
+![One checkpoint per architecture across four image sources](results/surface_figures/shift.png)
+
 ## Does it help to show the model where the crack is?
 
 [36 Colab fits and protocol](PATCH.md) · [Per-seed results](results/patch_runs.csv) · [Study plots](results/patch_figures/study.pdf) · [Paper, section 13](report/report.pdf)

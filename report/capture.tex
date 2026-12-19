@@ -1,0 +1,43 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,xcolor,booktabs,tabularx,hyperref}
+\definecolor{teal}{HTML}{006D62}
+\definecolor{ink}{HTML}{162B40}
+\hypersetup{colorlinks=true,urlcolor=teal}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\pagestyle{empty}
+\newcommand{\step}[1]{\par\vspace{3pt}{\large\bfseries\color{teal}#1}\par}
+\begin{document}\sffamily\color{ink}
+{\bfseries\color{teal}FÈS \quad / \quad ZELLIGE INSPECTION \hfill FIELD SHEET}\\[5pt]
+{\Huge\bfseries Can this piece go to assembly?}
+
+Use one record per physical piece after cutting and before placement. Keep the artisan in charge of the decision. Obtain permission for photographs and record the permitted use separately. Avoid names, faces and identifying backgrounds.
+\step{1 \quad Choose the pieces before looking at their scores}
+Use different batches and designs for calibration and the later blind test. Draw a random stream for testing, including pieces nobody suspects. Keep any extra suspected cracks in calibration. Log the time spent searching for them separately.
+
+Workshop code \hrulefill\quad Date and batch \hrulefill\quad Piece ID \hrulefill
+
+Design \hrulefill\quad Split \hrulefill\quad Sampling method \hrulefill
+\step{2 \quad Photograph the same face twice}
+Keep the camera fixed and the entire face in frame. Use a scale reference. Move a low light from left to right. Keep exposure fixed. Save both original photographs at full resolution. Keep all views of this piece in its assigned split.
+
+Left file \hrulefill\quad Right file \hrulefill\quad mm per pixel \hrulefill
+\step{3 \quad Ask two independent reviewers}
+Have each artisan inspect the physical piece without seeing the model score or the other judgment. Distinguish a structural crack from glaze crazing, a glaze edge, reflection or chisel mark. Record each decision privately before transcribing both. Resolve disagreements together. Keep unresolved pieces for review.
+
+\begin{tabularx}{\linewidth}{@{}Xlll@{}}
+\toprule
+Record & Crack & Sound & Uncertain\\\midrule
+Reviewer A & [\quad] & [\quad] & [\quad]\\[5pt]
+Reviewer B & [\quad] & [\quad] & [\quad]\\[5pt]
+Final decision & [\quad] & [\quad] & [\quad]\\\bottomrule
+\end{tabularx}
+
+Total review seconds \hrulefill\quad Confounder or none \hrulefill
+\step{4 \quad Lock the threshold before opening the test batch}
+Transcribe the \href{https://github.com/mlnomadpy/devfestmorocco26/blob/master/field/capture.csv}{capture manifest}. Calibrate once on the validation pieces. Audit the locked model on the later random batch. Count misses, false alarms, uncertain cases and review time. Report the counts alongside percentages. The study target is at least 90\% recall with at most 5\% false alarms.
+
+\textbf{Keep collecting if evidence is sparse.} Even with zero errors, separate two-sided 95\% exact binomial bounds require 36 independent cracked pieces and 72 sound pieces to clear those limits. Shared batches reduce independence. These are lower bounds, not a sampling quota.
+\end{document}

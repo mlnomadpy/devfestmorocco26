@@ -5,7 +5,7 @@ import jax.numpy as j
 from jax import random as r
 
 
-def render(images, positive, key):
+def render(images, positive, key, *, scale=1):
     """Draw tapered subpixel fissures before generating either view."""
     n, h, w, _ = images.shape
     a, b, c = r.split(key, 3)
@@ -28,8 +28,8 @@ def render(images, positive, key):
         )
 
     t = along / length
-    mid = across - 2.5 * wander(b, t, 9) - 0.9 * wander(c, t, 33)
-    width = 0.55 + 2.45 * u[4] ** 2
+    mid = across - 2.5 * scale * wander(b, t, 9) - 0.9 * scale * wander(c, t, 33)
+    width = (0.55 + 2.45 * u[4] ** 2) * scale
 
     def ink(delta, time, diameter):
         taper = j.sqrt(j.maximum(0, 1 - time * time))
@@ -46,7 +46,7 @@ def render(images, positive, key):
     )
     alpha = j.maximum(main, branch * (branch_t >= 0) * (u[8] < 0.45))
     alpha = alpha * positive[:, None, None]
-    edge = j.maximum(0, j.roll(alpha, 1, axis=2) - alpha).at[:, :, 0].set(0)
+    edge = j.maximum(0, j.roll(alpha, scale, axis=2) - alpha).at[:, :, :scale].set(0)
     base = images.astype(j.float32)
     out = (
         base * (1 - (alpha * (0.4 + 0.55 * u[9]))[..., None])

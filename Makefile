@@ -45,3 +45,9 @@ vit-report:
 patch-report:
 	$(PYTHON) -m field.patch_report
 	$(PYTHON) -m field.patch_plot
+
+.PHONY: surface-report
+surface-report:
+	$(PYTHON) -m field.surface_report
+	$(PYTHON) -m field.transfer summarize
+	$(PYTHON) -m field.surface_plot

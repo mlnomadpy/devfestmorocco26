@@ -13,7 +13,7 @@ DT = (
 )
 
 
-def init(arch, seed, *, width=192, patch=16):
+def init(arch, seed, *, width=192, patch=16, side=96):
     rng = np.random.default_rng(seed)
 
     def weight(shape, sd):
@@ -42,9 +42,9 @@ def init(arch, seed, *, width=192, patch=16):
     if arch != "vit_tiny":
         raise ValueError(arch)
 
-    if width <= 0 or width % 3 or patch <= 0 or 96 % patch:
-        raise ValueError("Need three equal heads and patches that tile 96 pixels")
-    count = (96 // patch) ** 2 + 1
+    if width <= 0 or width % 3 or patch <= 0 or side <= 0 or side % patch:
+        raise ValueError("Need three equal heads and patches that tile the input")
+    count = (side // patch) ** 2 + 1
 
     def dense(c, d):
         return weight((12, c, d), 0.02), j.zeros((12, d))
@@ -115,7 +115,7 @@ def resnet(p, state, x, train, *, pyramid=False):
         u = layer(u, b)
         skip = layer(h, projection, 2) if projection else h
         h = nn.relu(u + skip)
-        if pyramid and i in (3, 5, 7):
+        if pyramid and (i in (3, 5, 7) or (pyramid == 4 and i == 1)):
             taps.append(h)
     if pyramid:
         return tuple(taps), h.mean((1, 2)), tuple(updates) if train else state
@@ -132,7 +132,7 @@ def ln(x, p):
 def vit(p, state, x, train):
     w, b = p["stem"]
     patch, width = w.shape[0], w.shape[-1]
-    side = 96 // patch
+    side = x.shape[1] // patch
     tokens = side**2 + 1
     h = conv(x, w, patch, "VALID").reshape(-1, tokens - 1, width) + b
     h = j.concatenate([j.broadcast_to(p["cls"], (len(h), 1, width)), h], 1) + p["pos"]

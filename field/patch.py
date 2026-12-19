@@ -26,7 +26,7 @@ UPDATES = 800
 INTERVAL = 80
 
 
-def batch(images, ids, key):
+def batch(images, ids, key, *, side=96, stride=8):
     a, b, c, d, e, f, g = r.split(key, 7)
     x = images[ids]
     n = len(x)
@@ -34,12 +34,17 @@ def batch(images, ids, key):
     x = j.where(r.bernoulli(a, shape=shape), x.swapaxes(1, 2), x)
     x = j.where(r.bernoulli(b, shape=shape), x[:, ::-1], x)
     x = j.where(r.bernoulli(c, shape=shape), x[:, :, ::-1], x)
-    marked, mask = render(x, j.ones(n, j.int32), d)
-    patch = mask.reshape(n, 12, 8, 12, 8).max((2, 4)) >= 0.15
+    native = x.shape[1]
+    grid = side // stride
+    cell = native // grid
+    marked, mask = render(x, j.ones(n, j.int32), d, scale=native // 96)
+    if native != side:
+        x, marked = map(half, (x, marked))
+    patch = mask.reshape(n, grid, cell, grid, cell).max((2, 4)) >= 0.15
     light = r.uniform(e, (2, n, 1, 1, 1), minval=-0.12, maxval=0.12)
     gradient = (
-        light[0] * j.linspace(-1.0, 1.0, 96)[None, :, None, None]
-        + light[1] * j.linspace(-1.0, 1.0, 96)[None, None, :, None]
+        light[0] * j.linspace(-1.0, 1.0, side)[None, :, None, None]
+        + light[1] * j.linspace(-1.0, 1.0, side)[None, None, :, None]
     )
     gain = r.uniform(f, shape, minval=0.8, maxval=1.2)
     offset = r.uniform(g, (n, 1, 1, 3), minval=-0.1, maxval=0.1)
@@ -54,9 +59,13 @@ def batch(images, ids, key):
     )
 
 
-def init(arch, seed):
-    enc, state = models.init(arch, seed, patch=8)
-    channels = 896 if arch == "resnet18" else 192
+def half(x):
+    return x.reshape(-1, 96, 2, 96, 2, 3).mean((2, 4))
+
+
+def init(arch, seed, *, side=96, stride=8):
+    enc, state = models.init(arch, seed, patch=stride, side=side)
+    channels = (960 if stride == 4 else 896) if arch == "resnet18" else 192
     k1, k2 = r.split(r.key(seed + 123))
     head = (
         (r.normal(k1, (channels, 64)) / j.sqrt(float(channels)), j.zeros(64)),
@@ -65,12 +74,12 @@ def init(arch, seed):
     return (enc, head), state
 
 
-def infer(arch, p, state, x, training):
+def infer(arch, p, state, x, training, *, stride=8):
     enc, (l1, l2) = p
     if arch == "resnet18":
-        taps, _, state = models.resnet(enc, state, x, training, pyramid=True)
+        taps, _, state = models.resnet(enc, state, x, training, pyramid=stride)
         features = j.concatenate(
-            [j.repeat(j.repeat(y, k, 1), k, 2) for y, k in zip(taps, [1, 2, 4])],
+            [j.repeat(j.repeat(y, k, 1), k, 2) for y, k in zip(taps, [1, 2, 4, 8])],
             axis=-1,
         )
     else:
@@ -80,7 +89,9 @@ def infer(arch, p, state, x, training):
 
 
 def pool(z):
-    return (jax.nn.logsumexp(4 * z, axis=(1, 2)) - j.log(144.0)) / 4
+    return (
+        jax.nn.logsumexp(4 * z, axis=(1, 2)) - j.log(float(z.shape[1] * z.shape[2]))
+    ) / 4
 
 
 def losses(z, y):
@@ -95,10 +106,10 @@ def losses(z, y):
     return image, patch
 
 
-def build(arch):
-    peak = 0.0006 if arch == "resnet18" else 0.0003
+def build(arch, *, side=96, stride=8, steps=UPDATES, peak=None, warmup=80):
+    peak = peak or (0.0006 if arch == "resnet18" else 0.0003)
     schedule = optax.warmup_cosine_decay_schedule(
-        peak * 0.02, peak, 80, UPDATES, peak * 0.01
+        peak * 0.02, peak, warmup, steps, peak * 0.01
     )
     opt = optax.chain(
         optax.clip_by_global_norm(1),
@@ -119,10 +130,10 @@ def build(arch):
     def step_block(carry, images, idx, keys, weight):
         def step(carry, item):
             p, state, optimizer = carry
-            x, y = batch(images, *item)
+            x, y = batch(images, *item, side=side, stride=stride)
 
             def loss(params):
-                z, new = infer(arch, params, state, x, True)
+                z, new = infer(arch, params, state, x, True, stride=stride)
                 a, b = losses(z, y)
                 return a + weight * b, (new, a, b)
 
@@ -139,7 +150,7 @@ def build(arch):
 
     @jax.jit
     def predict(p, state, x):
-        z, _ = infer(arch, p, state, normalize(x), False)
+        z, _ = infer(arch, p, state, normalize(x), False, stride=stride)
         return jax.nn.sigmoid(pool(z)), z
 
     return opt, step_block, predict
@@ -147,7 +158,7 @@ def build(arch):
 
 def evaluate(chosen, fn, x):
     padded = np.pad(x, ((0, -len(x) % 64), (0, 0), (0, 0), (0, 0)))
-    outputs = [fn(*chosen, b) for b in padded.reshape(-1, 64, 96, 96, 3)]
+    outputs = [fn(*chosen, b) for b in padded.reshape(-1, 64, *x.shape[1:])]
     return tuple(
         np.concatenate([np.asarray(v) for v in items])[: len(x)]
         for items in zip(*outputs)

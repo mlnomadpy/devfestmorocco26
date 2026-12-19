@@ -1,0 +1,40 @@
+\section{Which detail is worth paying for?}
+We now separate three decisions a workshop can make before paying for another expert label. We can photograph other surfaces, train for longer or preserve more detail in each frame. We compare 36 new fits from random weights, with the grouped split, brightness control and patch loss from the preceding study.
+
+\subsection{One simulated crack, two resolutions}
+We resize the original $256\times256$ zellige designs to 192 pixels per side. We double nominal stroke width, path perturbation and edge offset when rendering. The smaller input averages $2\times2$ pixel blocks of the same rendered view. Both resolutions share the same held-out defects. Training uses a fresh render at each visit. The previous experiment drew directly at 96 pixels and used larger batches. Its absolute scores are not a matched baseline.
+
+We compare input side $H$ and output stride $p$ at $(96,8)$, $(96,4)$ and $(192,8)$. ViT changes the patch embedding. ResNet adds stride-four features to its pyramid for $(96,4)$. The last two settings have the same number of cells and identical spatial labels. We compare the location of the peak on a shared $24\times24$ target $M$. A coarse score repeats over four children, sharing credit across all ties. For the expanded score map $z$ the hit statistic is
+\[
+ A(z)=\{i:z_i=\max_j z_j\},\qquad
+ H_{\mathrm{peak}}=\frac{1}{|A(z)|}\sum_{i\in A(z)} M_i.
+\]
+This controls for the area of a cell. Changes in feature extraction and sampling remain part of the resolution comparison.
+
+\subsection{Where the next batch comes from}
+At $(96,8)$ we compare all-zellige batches with two replacements. Half the 16 pairs per step use either 224 normal MVTec tile photographs or 224 crops of 32 \href{https://polyhaven.com/license}{Poly Haven} diffuse maps covering concrete, plaster, marble and ceramics. Seven crops per asset give fewer independent surfaces than the crop count suggests. Higher-resolution runs use the industrial mixture. We did not cross every source with every resolution.
+
+ResNet uses 800 updates per stage at peak rate $6\times10^{-4}$. ViT uses 1,600 at $1.5\times10^{-4}$, with two shorter controls. Each stage warms up then decays by cosine. After pretraining we restart the optimizer and adapt on 128 backgrounds. We choose among ten adaptation checkpoints by validation AUROC, and choose the recipe by its three-seed mean validation AUROC. We preserve the 5\% validation false alarm limit. See the \repo{SURFACES.md}{schedule, data manifest and calibration protocol}.
+\clearpage
+\subsection{Preserving detail helped more than collecting unrelated textures}
+Replacing half the zellige draws with texture crops changed simulated test AUROC by $+0.011$ for ResNet and $-0.057$ for ViT. Paired 95\% intervals were $[-0.001,0.024]$ and $[-0.078,-0.037]$. They condition on three trained seeds and use 5,000 resamples of whole design groups. The small ResNet gain is uncertain. Industrial substitution also failed to improve ranking consistently in this new 96-pixel setting. The source comparison cannot establish the effect of adding data at 192 pixels.
+
+\plot{.99}{../results/surface_figures/study.pdf}{Dots show seeds and bars show means. The upper right compares steps per stage and peak learning rate at $96/8$. In the bottom row, labels give image side and cell side in pixels. The final two settings have the same number of output cells. The dashed line marks 90\% recall.}
+
+At $96/8$ with industrial substitution, halving the peak rate and doubling warmup reduced ViT AUROC from 0.661 to 0.641. Doubling the schedule at that lower rate recovered 0.671. At a fixed $24\times24$ grid, the higher-resolution input raised ResNet AUROC from 0.791 to 0.971 and ViT from 0.753 to 0.902. The paired gains were $0.180$ and $0.149$, with intervals $[0.155,0.205]$ and $[0.118,0.179]$.
+
+All 36 fits completed without skipped updates on a Colab L4, taking 110.4 measured minutes including compilation and scoring. The $192/8$ recipes averaged 39 seconds for ResNet and 831 seconds for ViT. ViT received twice as many updates. The switch to bfloat16 computation on this GPU prevents attributing stability solely to the learning rate.
+\clearpage
+
+\subsection{What happens after we freeze the decision rule?}
+Validation favored $192/8$ on both backbones. On 229 simulated test pairs ResNet localized 93.3\% of marks and detected 86.8\% at 6.0\% false alarms. ViT localized 85.7\% and detected 63.5\% at 4.4\% false alarms. Neither mean reached both limits. We then asked how often the same rule would flag an industrial tile.
+
+\textbf{A familiar domain.} On 17 MVTec cracks and 33 sound tiles, mean ResNet recall reached 94.1\% at 5.05\% false alarms. ViT caught all 17 in every seed but flagged 14.1\% of the controls. These fits saw separate normal images from the same domain. To test threshold sensitivity we recalibrated on two industrial folds and predicted the third, rotating through all folds over 30 stratified partitions. With only 22 sound calibration pieces in each fit, a single false alarm changes the estimated rate by 4.5 points. ResNet averaged 88.1\% recall at 5.3\% false alarms. ViT averaged 85.9\% at 5.9\%. The labels were reused for this diagnostic.
+
+\textbf{Two new sources.} We retained the seed-11 checkpoint of each validation-selected recipe and the original simulation cutoff. We screened the new sources against the study inputs and one another using the perceptual groups described earlier. We excluded groups overlapping study inputs or containing conflicting labels and kept one image per remaining group. This conservative filter can merge distinct low-texture pieces. We do not know the physical identity of every tile.
+
+On the \href{https://www.kaggle.com/datasets/alex000kim/magnetic-tile-surface-defects}{magnetic tile collection}, 18 labeled cracks and 198 controls remained from 57 and 952. Each model detected just one crack. ResNet raised three false alarms and ViT four. Their AUROCs were 0.430 and 0.347. On the \href{https://www.kaggle.com/datasets/tasin99/crack-tiles}{web photo collection}, ResNet flagged 77 of 140 suspected positives and 28 of 49 controls. ViT flagged 35 and 25 respectively. AUROCs were 0.503 and 0.325. Folder labels, uncontrolled framing and ambiguous surfaces limit this diagnostic. These are single-checkpoint stress tests. CPU float32 inference can differ slightly from GPU scores.
+
+\subsection{Implications for the workshop}
+The strongest measured gain came from keeping source detail. Threshold adjustment helped control false alarms on a familiar domain, but cannot restore poor ranking elsewhere. The \repo{report/capture.pdf}{field sheet} and \repo{field/workshop.py}{calibration tool} specify two lighting directions, independent artisan assessment and a later random test batch. We did not obtain these workshop observations. The two-view rule and the cost of finding a true crack still require prospective measurement.
+\clearpage

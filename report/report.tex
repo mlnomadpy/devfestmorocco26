@@ -251,6 +251,7 @@ Only a positive margin before pretraining can yield a finite break-even value of
 \input{paired.tex}
 \input{vit_grid.tex}
 \input{patch.tex}
+\input{surface.tex}
 \section{Discussion}
 \subsection{The value of supervision depends on what it contains}
 The earlier experiments changed the type of supervision as well as the encoder. For example, the renderer identifies precisely which pixels it changes. A local detector used that information to predict the changed fraction in each $4\times4$ region and averaged its 16 strongest probabilities. At the same nominal image budget it received more supervision than a model trained on one binary label per image.
@@ -288,6 +289,7 @@ Collect pieces from several motifs, production days and lighting conditions. Rec
 \subsection*{Data and implementation}
 The \href{https://github.com/mlnomadpy/devfestmorocco26}{benchmark repository} includes the JAX implementations, split manifests, training histories, selected epochs, thresholds and individual test scores. No photographs are redistributed. The Moroccan Zellige archive lists ODbL and DbCL terms. MVTec AD is distributed under CC BY-NC-SA 4.0. This study uses its industrial sample for noncommercial research. Review the \repo{DATA.md}{source terms and acquisition instructions} before downloading. The original benchmarks are preserved in the \repo{report/legacy.pdf}{supplementary report}.
 
+\clearpage
 \subsection*{Reproduction guide}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{.34\linewidth}p{.60\linewidth}@{}}
 \toprule
@@ -298,9 +300,14 @@ The \href{https://github.com/mlnomadpy/devfestmorocco26}{benchmark repository} i
 \repo{scale/analyze.py}{Comparative analysis} & Bootstrap intervals, learning curves and result tables.\\
 \repo{tests/test_scale.py}{Verification} & Parameter counts, target masking and reconstruction of results from saved scores.\\
 \repo{MATRIX.md}{Full sweep} and \repo{matrix/analyze.py}{audit} & All 25 adaptations, measured timings, seed variation and paired comparisons.\\
+\repo{SURFACES.md}{Surface comparison} & Three seeds per recipe, source digests, grid alignment and duration controls.\\
+\repo{field/transfer.py}{Transfer audit} & Cohort filtering, independent score replay and fixed-cutoff counts across new sources.\\
+\repo{field/workshop.py}{Workshop protocol} & Piece-level calibration and an independent audit using two views per piece.\\
 \repo{V2.md}{Compact benchmark} & Objective-level adaptations, geometry metrics and the compute cap.\\
 \bottomrule
 \end{tabular*}
+\subsection*{One checkpoint across four sources}
+\plot{.69}{../results/surface_figures/shift.png}{The same seed-11 models used on all four sets. Industrial training included normal tiles from the MVTec domain. The last two sources entered only the transfer audit. The dashed line is chance AUROC.}
 \clearpage
 \appendix
 \section{Checkpoint audit}
